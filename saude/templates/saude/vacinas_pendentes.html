@@ -1,17 +1,26 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <title>Vacinas pendentes</title>
-</head>
-<body>
-    <h1>Calendário de vacinas pendentes</h1>
+{% extends 'base.html' %}
+{% load static %}
+
+{% block titulo %}Vacinas pendentes{% endblock %}
+
+{% block conteudo %}
+<div class="cartao">
+    <div class="cabecalho-pagina">
+        <div>
+            <h1>Calendário de vacinas pendentes</h1>
+            <p class="subtitulo">Próximas doses agrupadas por mês. Gerado em {{ hoje|date:"d/m/Y" }}.</p>
+        </div>
+        <button type="button" class="botao-verde nao-imprimir" data-imprimir>Imprimir / salvar em PDF</button>
+    </div>
+
+    <p class="indicador">Doses pendentes: {{ pendentes|length }}</p>
 
     {% regroup pendentes by proxima_dose|date:"m/Y" as meses %}
 
     {% for mes in meses %}
         <h2>{{ mes.grouper }}</h2>
-        <table border="1" cellpadding="6">
+        <div class="tabela-rolagem">
+        <table>
             <tr>
                 <th>Data prevista</th>
                 <th>Animal</th>
@@ -25,18 +34,21 @@
                 <td>{{ v.nome_vacina }}</td>
                 <td>
                     {% if v.proxima_dose < hoje %}
-                        <strong>ATRASADA</strong>
+                        <span class="atrasada">ATRASADA</span>
                     {% else %}
-                        Agendada
+                        <span class="agendada">Agendada</span>
                     {% endif %}
                 </td>
             </tr>
             {% endfor %}
         </table>
+        </div>
     {% empty %}
         <p>Nenhuma vacina pendente.</p>
     {% endfor %}
+</div>
+{% endblock %}
 
-    <a href="{% url 'saude:vacina_list' %}">Voltar</a>
-</body>
-</html>
+{% block scripts %}
+<script src="{% static 'js/imprimir.js' %}"></script>
+{% endblock %}

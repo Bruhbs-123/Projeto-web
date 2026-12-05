@@ -2,6 +2,7 @@ from datetime import date, timedelta
 from unittest.mock import Mock, patch
 
 import requests
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
@@ -82,6 +83,9 @@ class ServicesTests(TestCase):
 
 
 class EndpointsTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_user('equipe', password='Senha!Forte123'))
+
     @patch('animais.services.listar_racas')
     def test_endpoint_racas_ok(self, mock_listar):
         mock_listar.return_value = [{'id': 'abys', 'nome': 'Abyssinian'}]
@@ -112,6 +116,9 @@ class EndpointsTests(TestCase):
 
 
 class RelatorioAdocoesTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_user('equipe', password='Senha!Forte123'))
+
     def test_mostra_so_adocoes_do_mes_atual(self):
         hoje = date.today()
         mes_passado = hoje.replace(day=1) - timedelta(days=1)
@@ -128,3 +135,85 @@ class RelatorioAdocoesTests(TestCase):
     def test_mes_invalido_nao_quebra(self):
         resposta = self.client.get(reverse('animal-relatorio-adocoes') + '?mes=abc')
         self.assertEqual(resposta.status_code, 200)
+
+
+class BuscaETelasTests(TestCase):
+    def setUp(self):
+        criar_animal(nome='Rex', especie='cachorro', porte='G', idade=5, cep='70000-000')
+        criar_animal(nome='Mimi', especie='gato', porte='P', idade=2, cep='71000000')
+        criar_animal(nome='Bob', especie='cachorro', porte='P', idade=2, cep='71000000',
+                     disponivel_adocao=False, data_adocao=date.today())
+
+    def nomes(self, query=''):
+        resposta = self.client.get(reverse('animal-list') + query)
+        self.assertEqual(resposta.status_code, 200)
+        return [a.nome for a in resposta.context['object_list']]
+
+    def test_lista_publica_mostra_so_disponiveis(self):
+        self.assertEqual(self.nomes(), ['Mimi', 'Rex'])
+
+    def test_logado_ve_tambem_os_adotados(self):
+        self.client.force_login(User.objects.create_user('equipe', password='Senha!Forte123'))
+        self.assertEqual(self.nomes(), ['Bob', 'Mimi', 'Rex'])
+
+    def test_filtros_combinados(self):
+        self.assertEqual(self.nomes('?especie=cachorro&porte=G'), ['Rex'])
+        self.assertEqual(self.nomes('?idade=2'), ['Mimi'])
+
+    def test_busca_por_cep_com_ou_sem_traco(self):
+        self.assertEqual(self.nomes('?cep=70000000'), ['Rex'])
+        self.assertEqual(self.nomes('?cep=71000-000'), ['Mimi'])
+
+    def test_filtro_invalido_mostra_aviso_e_nao_quebra(self):
+        resposta = self.client.get(reverse('animal-list') + '?idade=abc')
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'A idade deve ser um número inteiro')
+
+    def test_telas_de_escrita_exigem_login(self):
+        animal = Animal.objects.get(nome='Rex')
+        for url in [reverse('animal-create'), reverse('animal-update', args=[animal.pk]),
+                    reverse('animal-delete', args=[animal.pk]), reverse('animal-relatorio-adocoes')]:
+            resposta = self.client.get(url)
+            self.assertEqual(resposta.status_code, 302, url)
+            self.assertIn(reverse('login'), resposta.url)
+
+    def test_cadastro_pela_tela_com_login(self):
+        self.client.force_login(User.objects.create_user('equipe', password='Senha!Forte123'))
+        resposta = self.client.post(reverse('animal-create'), {
+            'nome': 'Luna', 'especie': 'gato', 'idade': 1, 'porte': 'P',
+            'cep': '70040-010', 'disponivel_adocao': 'on',
+        })
+        self.assertRedirects(resposta, reverse('animal-list'))
+        self.assertEqual(Animal.objects.get(nome='Luna').cep, '70040010')
+
+    def test_cadastro_pela_tela_valida_cep(self):
+        self.client.force_login(User.objects.create_user('equipe', password='Senha!Forte123'))
+        resposta = self.client.post(reverse('animal-create'), {
+            'nome': 'Luna', 'especie': 'gato', 'idade': 1, 'porte': 'P', 'cep': '123',
+        })
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'O CEP deve ter 8 dígitos.')
+
+
+class LoginTests(TestCase):
+    def setUp(self):
+        User.objects.create_user('equipe', password='Senha!Forte123')
+
+    def test_login_valido_redireciona(self):
+        resposta = self.client.post(reverse('login'), {'username': 'equipe', 'password': 'Senha!Forte123'})
+        self.assertRedirects(resposta, reverse('animal-list'))
+
+    def test_login_invalido_mostra_erro(self):
+        resposta = self.client.post(reverse('login'), {'username': 'equipe', 'password': 'errada'})
+        self.assertContains(resposta, 'Usuário ou senha inválidos.')
+
+    def test_next_externo_e_ignorado(self):
+        resposta = self.client.post(reverse('login') + '?next=https://site-malicioso.com',
+                                    {'username': 'equipe', 'password': 'Senha!Forte123',
+                                     'next': 'https://site-malicioso.com'})
+        self.assertRedirects(resposta, reverse('animal-list'))
+
+    def test_logout_so_por_post(self):
+        self.client.login(username='equipe', password='Senha!Forte123')
+        self.assertEqual(self.client.get(reverse('logout')).status_code, 405)
+        self.assertRedirects(self.client.post(reverse('logout')), reverse('login'))

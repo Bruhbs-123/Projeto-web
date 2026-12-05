@@ -1,14 +1,21 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <title>Vacinas</title>
-</head>
-<body>
-    <h1>Histórico de vacinas</h1>
-    <a href="{% url 'saude:vacina_create' %}">Nova vacina</a>
+{% extends 'base.html' %}
 
-    <table border="1" cellpadding="6">
+{% block titulo %}Vacinas{% endblock %}
+
+{% block conteudo %}
+<div class="cabecalho-pagina">
+    <div>
+        <h1>Histórico de vacinas</h1>
+        <p class="subtitulo">Vacinas aplicadas nos animais cadastrados.</p>
+    </div>
+    <div class="acoes">
+        <a class="botao botao-claro" href="{% url 'saude:vacinas_pendentes' %}">Vacinas pendentes</a>
+        <a class="botao" href="{% url 'saude:vacina_create' %}">+ Nova vacina</a>
+    </div>
+</div>
+
+<div class="cartao tabela-rolagem">
+    <table>
         <tr>
             <th>Animal</th>
             <th>Vacina</th>
@@ -23,7 +30,7 @@
             <td>{{ v.data_aplicacao|date:"d/m/Y" }}</td>
             <td>{{ v.proxima_dose|date:"d/m/Y"|default:"-" }}</td>
             <td>
-                <a href="{% url 'saude:vacina_update' v.pk %}">Editar</a>
+                <a href="{% url 'saude:vacina_update' v.pk %}">Editar</a> ·
                 <a href="{% url 'saude:vacina_delete' v.pk %}">Excluir</a>
             </td>
         </tr>
@@ -31,5 +38,5 @@
         <tr><td colspan="5">Nenhuma vacina cadastrada.</td></tr>
         {% endfor %}
     </table>
-</body>
-</html>
+</div>
+{% endblock %}

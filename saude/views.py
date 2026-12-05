@@ -1,5 +1,8 @@
 from datetime import date
 
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Exists, OuterRef
 from django.shortcuts import render
 from django.urls import reverse_lazy
@@ -9,7 +12,7 @@ from .forms import HistoricoVacinaForm
 from .models import HistoricoVacina
 
 
-class VacinaListView(ListView):
+class VacinaListView(LoginRequiredMixin, ListView):
     model = HistoricoVacina
     context_object_name = 'vacinas'
 
@@ -17,23 +20,27 @@ class VacinaListView(ListView):
         return HistoricoVacina.objects.select_related('animal').order_by('-data_aplicacao')
 
 
-class VacinaCreateView(CreateView):
+class VacinaCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+    success_message = "Vacina registrada com sucesso."
     model = HistoricoVacina
     form_class = HistoricoVacinaForm
     success_url = reverse_lazy('saude:vacina_list')
 
 
-class VacinaUpdateView(UpdateView):
+class VacinaUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+    success_message = "Vacina alterada com sucesso."
     model = HistoricoVacina
     form_class = HistoricoVacinaForm
     success_url = reverse_lazy('saude:vacina_list')
 
 
-class VacinaDeleteView(DeleteView):
+class VacinaDeleteView(LoginRequiredMixin, SuccessMessageMixin, DeleteView):
+    success_message = "Vacina excluída com sucesso."
     model = HistoricoVacina
     success_url = reverse_lazy('saude:vacina_list')
 
 
+@login_required
 def vacinas_pendentes(request):
     hoje = date.today()
 

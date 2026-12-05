@@ -1,16 +1,14 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <title>Excluir vacina</title>
-</head>
-<body>
-    <h1>Excluir vacina</h1>
-    <p>Tem certeza que deseja excluir "{{ object }}"?</p>
-    <form method="post">
+{% extends 'base.html' %}
+
+{% block titulo %}Excluir vacina{% endblock %}
+
+{% block conteudo %}
+<div class="cartao cartao-estreito">
+    <h1>Excluir a vacina {{ object.nome_vacina }} de {{ object.animal.nome }}?</h1>
+    <form method="post" class="acoes">
         {% csrf_token %}
-        <button type="submit">Sim, excluir</button>
-        <a href="{% url 'saude:vacina_list' %}">Cancelar</a>
+        <button type="submit" class="botao-perigo">Confirmar exclusão</button>
+        <a class="botao botao-claro" href="{% url 'saude:vacina_list' %}">Cancelar</a>
     </form>
-</body>
-</html>
+</div>
+{% endblock %}

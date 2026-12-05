@@ -1,110 +1,24 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <title>Animal</title>
-</head>
-<body>
-    <h1>Animal</h1>
+{% extends 'base.html' %}
+{% load static %}
 
-    <form method="post">
+{% block titulo %}{% if object %}Editar animal{% else %}Novo animal{% endif %}{% endblock %}
+
+{% block conteudo %}
+<div class="cartao cartao-estreito">
+    <h1>{% if object %}Editar {{ object.nome }}{% else %}Cadastrar animal{% endif %}</h1>
+    <p class="subtitulo">Ao escolher cachorro ou gato, a lista de raças e a foto vêm da Dog API / Cat API.</p>
+
+    <form method="post" class="formulario" novalidate>
         {% csrf_token %}
         {{ form.as_p }}
-
-        <button type="submit">Salvar</button>
+        <div class="acoes">
+            <button type="submit">Salvar</button>
+            <a class="botao botao-claro" href="{% url 'animal-list' %}">Voltar</a>
+        </div>
     </form>
+</div>
+{% endblock %}
 
-    <a href="{% url 'animal-list' %}">Voltar</a>
-    <script>
-document.addEventListener('DOMContentLoaded', function () {
-    var campoEspecie = document.getElementById('id_especie');
-    var campoRaca = document.getElementById('id_raca');
-    var campoFoto = document.getElementById('id_foto_url');
-
-    var seletor = document.createElement('select');
-    seletor.style.display = 'none';
-    campoRaca.insertAdjacentElement('afterend', seletor);
-
-    var mensagem = document.createElement('div');
-    seletor.insertAdjacentElement('afterend', mensagem);
-
-    function lerJson(resposta) {
-        return resposta.json().then(function (dados) {
-            return { ok: resposta.ok, dados: dados };
-        });
-    }
-
-    function carregarRacas() {
-        var especie = campoEspecie.value;
-        seletor.style.display = 'none';
-        seletor.innerHTML = '';
-        mensagem.textContent = '';
-
-        if (especie !== 'cachorro' && especie !== 'gato') {
-            return;
-        }
-
-        mensagem.textContent = 'Carregando raças...';
-
-        fetch('/animais/racas/' + especie + '/')
-            .then(lerJson)
-            .then(function (resultado) {
-                if (!resultado.ok) {
-                    mensagem.textContent = resultado.dados.erro + ' Digite a raça manualmente.';
-                    return;
-                }
-
-                var primeira = document.createElement('option');
-                primeira.value = '';
-                primeira.textContent = 'Escolha uma raça...';
-                seletor.appendChild(primeira);
-
-                resultado.dados.racas.forEach(function (raca) {
-                    var opcao = document.createElement('option');
-                    opcao.value = raca.id;
-                    opcao.textContent = raca.nome;
-                    seletor.appendChild(opcao);
-                });
-
-                seletor.style.display = 'inline';
-                mensagem.textContent = '';
-            })
-            .catch(function () {
-                mensagem.textContent = 'Não foi possível carregar as raças. Digite manualmente.';
-            });
-    }
-
-    seletor.addEventListener('change', function () {
-        if (seletor.value === '') {
-            return;
-        }
-
-        var nomeRaca = seletor.options[seletor.selectedIndex].textContent;
-        campoRaca.value = nomeRaca.slice(0, 50);
-        mensagem.textContent = 'Buscando foto...';
-
-        fetch('/animais/foto/' + campoEspecie.value + '/' + encodeURIComponent(seletor.value) + '/')
-            .then(lerJson)
-            .then(function (resultado) {
-                if (!resultado.ok) {
-                    mensagem.textContent = resultado.dados.erro + ' A raça foi preenchida, mas a foto não.';
-                    return;
-                }
-                if (resultado.dados.foto_url) {
-                    campoFoto.value = resultado.dados.foto_url;
-                    mensagem.textContent = 'Raça e foto preenchidas.';
-                } else {
-                    mensagem.textContent = resultado.dados.aviso;
-                }
-            })
-            .catch(function () {
-                mensagem.textContent = 'Não foi possível buscar a foto. A raça foi preenchida.';
-            });
-    });
-
-    campoEspecie.addEventListener('change', carregarRacas);
-    carregarRacas();
-});
-</script>
-</body>
-</html>
+{% block scripts %}
+<script src="{% static 'js/animal_form.js' %}"></script>
+{% endblock %}

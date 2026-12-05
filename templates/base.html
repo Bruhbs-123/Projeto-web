@@ -1,0 +1,63 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}adote.anim{% endblock %} · adote.anim</title>
+    <link rel="icon" href="{% static 'img/favicon.png' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="{% static 'css/adote.css' %}">
+</head>
+<body>
+    <header class="topo">
+        <a class="marca" href="{% url 'animal-list' %}">
+            <img src="{% static 'img/logo.png' %}" alt="Logotipo do adote.anim" width="48" height="48">
+            <span>adote.anim</span>
+        </a>
+
+        <nav class="menu" aria-label="Menu principal">
+            <a href="{% url 'animal-list' %}">Animais</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'tutor-list' %}">Tutores</a>
+                <a href="{% url 'saude:vacina_list' %}">Vacinas</a>
+                <a href="{% url 'saude:vacinas_pendentes' %}">Pendentes</a>
+                <a href="{% url 'animal-relatorio-adocoes' %}">Adoções</a>
+            {% endif %}
+            <a href="{% url 'swagger-ui' %}">API</a>
+        </nav>
+
+        <div class="conta">
+            {% if user.is_authenticated %}
+                <span>Olá, {{ user.username }}</span>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="botao botao-claro">Sair</button>
+                </form>
+            {% else %}
+                <a class="botao" href="{% url 'login' %}">Entrar</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <main class="conteudo">
+        {% if messages %}
+            <ul class="mensagens">
+                {% for message in messages %}
+                    <li class="mensagem mensagem-{{ message.tags }}">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% block conteudo %}{% endblock %}
+    </main>
+
+    <footer class="rodape">
+        <p><strong>adote.anim</strong> · Adoção com informação. Cuidado com propósito.</p>
+        <p>Projeto acadêmico · CEUB · Desenvolvimento Web · 2026</p>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

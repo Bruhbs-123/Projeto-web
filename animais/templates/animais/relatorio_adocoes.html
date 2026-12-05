@@ -1,21 +1,28 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <title>Adoções do mês</title>
-</head>
-<body>
-    <h1>Animais adotados em {{ mes }}/{{ ano }}</h1>
+{% extends 'base.html' %}
+{% load static %}
 
-    <form method="get">
+{% block titulo %}Adoções do mês{% endblock %}
+
+{% block conteudo %}
+<div class="cartao">
+    <div class="cabecalho-pagina">
+        <div>
+            <h1>Relatório de adoções</h1>
+            <p class="subtitulo">Animais adotados em {{ mes|stringformat:"02d" }}/{{ ano }}</p>
+        </div>
+        <button type="button" class="botao-verde nao-imprimir" data-imprimir>Imprimir / salvar em PDF</button>
+    </div>
+
+    <form method="get" class="acoes nao-imprimir">
         <label for="mes">Mês:</label>
         <input type="month" id="mes" name="mes" value="{{ mes_texto }}">
         <button type="submit">Filtrar</button>
     </form>
 
-    <p>Total de adoções no mês: <strong>{{ adotados|length }}</strong></p>
+    <p class="indicador">Total de adoções no mês: {{ adotados|length }}</p>
 
-    <table border="1" cellpadding="6">
+    <div class="tabela-rolagem">
+    <table>
         <tr>
             <th>Animal</th>
             <th>Espécie</th>
@@ -35,7 +42,10 @@
         <tr><td colspan="5">Nenhuma adoção neste mês.</td></tr>
         {% endfor %}
     </table>
+    </div>
+</div>
+{% endblock %}
 
-    <a href="{% url 'animal-list' %}">Voltar</a>
-</body>
-</html>
+{% block scripts %}
+<script src="{% static 'js/imprimir.js' %}"></script>
+{% endblock %}

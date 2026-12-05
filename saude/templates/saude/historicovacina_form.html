@@ -1,16 +1,18 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <title>Vacina</title>
-</head>
-<body>
-    <h1>Vacina</h1>
-    <form method="post">
+{% extends 'base.html' %}
+
+{% block titulo %}Vacina{% endblock %}
+
+{% block conteudo %}
+<div class="cartao cartao-estreito">
+    <h1>{% if object %}Editar vacina{% else %}Registrar vacina{% endif %}</h1>
+    <p class="subtitulo">A data de aplicação não pode ser futura, e a próxima dose deve vir depois dela.</p>
+    <form method="post" class="formulario" novalidate>
         {% csrf_token %}
         {{ form.as_p }}
-        <button type="submit">Salvar</button>
-        <a href="{% url 'saude:vacina_list' %}">Cancelar</a>
+        <div class="acoes">
+            <button type="submit">Salvar</button>
+            <a class="botao botao-claro" href="{% url 'saude:vacina_list' %}">Cancelar</a>
+        </div>
     </form>
-</body>
-</html>
+</div>
+{% endblock %}

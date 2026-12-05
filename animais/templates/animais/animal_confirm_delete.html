@@ -1,17 +1,15 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <title>Excluir tutor</title>
-</head>
-<body>
+{% extends 'base.html' %}
+
+{% block titulo %}Excluir animal{% endblock %}
+
+{% block conteudo %}
+<div class="cartao cartao-estreito">
     <h1>Excluir {{ object.nome }}?</h1>
-
-    <form method="post">
+    <p class="subtitulo">O histórico de vacinas desse animal também será excluído. Essa ação não pode ser desfeita.</p>
+    <form method="post" class="acoes">
         {% csrf_token %}
-        <button type="submit">Confirmar</button>
+        <button type="submit" class="botao-perigo">Confirmar exclusão</button>
+        <a class="botao botao-claro" href="{% url 'animal-list' %}">Cancelar</a>
     </form>
-
-    <a href="{% url 'tutor-list' %}">Cancelar</a>
-</body>
-</html>
+</div>
+{% endblock %}

@@ -1,6 +1,7 @@
 from unittest.mock import Mock, patch
 
 import requests
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
@@ -103,6 +104,9 @@ class BuscarEnderecoTests(TestCase):
 
 
 class EndpointCepTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_user('equipe', password='Senha!Forte123'))
+
     @patch('tutores.views.buscar_endereco')
     def test_cep_valido_retorna_200(self, mock_buscar):
         mock_buscar.return_value = {'cep': '01001000', 'endereco': 'Praça da Sé, Sé, São Paulo, SP'}
@@ -128,3 +132,13 @@ class EndpointCepTests(TestCase):
         resposta = self.client.get(reverse('consultar-cep', args=['01001000']))
         self.assertEqual(resposta.status_code, 400)
         self.assertEqual(resposta.json()['erro'], 'A ViaCEP demorou demais para responder.')
+
+
+class AcessoTelasTutorTests(TestCase):
+    def test_lista_de_tutores_exige_login(self):
+        resposta = self.client.get(reverse('tutor-list'))
+        self.assertEqual(resposta.status_code, 302)
+
+    def test_consulta_de_cep_exige_login(self):
+        resposta = self.client.get(reverse('consultar-cep', args=['01001000']))
+        self.assertEqual(resposta.status_code, 302)

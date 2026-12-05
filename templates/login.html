@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Entrar{% endblock %}
+
+{% block conteudo %}
+<div class="cartao cartao-login">
+    <h1>Entrar</h1>
+    <p class="subtitulo">Acesso para ONGs, protetores e equipe do adote.anim.</p>
+
+    <form method="post" class="formulario">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <p>
+            <label for="id_username">Usuário</label>
+            <input type="text" id="id_username" name="username" autocomplete="username" required autofocus>
+        </p>
+        <p>
+            <label for="id_password">Senha</label>
+            <input type="password" id="id_password" name="password" autocomplete="current-password" required>
+        </p>
+        <button type="submit">Entrar</button>
+    </form>
+    <p class="dica">As contas são criadas pela administração do sistema.</p>
+</div>
+{% endblock %}

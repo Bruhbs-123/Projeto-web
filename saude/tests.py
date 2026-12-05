@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 from django.core.exceptions import ValidationError
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
@@ -70,6 +71,7 @@ class VacinasPendentesTests(TestCase):
     def setUp(self):
         self.animal = criar_animal()
         self.hoje = date.today()
+        self.client.force_login(User.objects.create_user('equipe', password='Senha!Forte123'))
 
     def pendentes(self):
         resposta = self.client.get(reverse('saude:vacinas_pendentes'))
@@ -102,3 +104,10 @@ class VacinasPendentesTests(TestCase):
             data_aplicacao=self.hoje - timedelta(days=30),
         )
         self.assertEqual(self.pendentes(), [])
+
+
+class AcessoTelasVacinaTests(TestCase):
+    def test_telas_de_vacina_exigem_login(self):
+        for nome in ['saude:vacina_list', 'saude:vacina_create', 'saude:vacinas_pendentes']:
+            resposta = self.client.get(reverse(nome))
+            self.assertEqual(resposta.status_code, 302, nome)

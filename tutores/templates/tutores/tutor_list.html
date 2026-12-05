@@ -1,24 +1,46 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <title>Tutores</title>
-</head>
-<body>
-    <h1>Tutores</h1>
+{% extends 'base.html' %}
 
-    <a href="{% url 'tutor-create' %}">Novo tutor</a>
+{% block titulo %}Tutores{% endblock %}
 
-    <ul>
+{% block conteudo %}
+<div class="cabecalho-pagina">
+    <div>
+        <h1>Tutores</h1>
+        <p class="subtitulo">Adotantes, protetores e ONGs cadastrados.</p>
+    </div>
+    <a class="botao" href="{% url 'tutor-create' %}">+ Novo tutor</a>
+</div>
+
+<div class="cartao">
+    <form method="get" class="acoes">
+        <label for="nome">Buscar por nome:</label>
+        <input type="text" id="nome" name="nome" value="{{ request.GET.nome }}">
+        <button type="submit">Buscar</button>
+    </form>
+
+    <ul class="lista">
     {% for t in object_list %}
         <li>
-            {{ t }} -
-            <a href="{% url 'tutor-update' t.pk %}">editar</a> |
-            <a href="{% url 'tutor-delete' t.pk %}">excluir</a>
+            <div>
+                <strong>{{ t.nome }}</strong><br>
+                <span class="secundario">{{ t.email }} · {{ t.telefone }}{% if t.endereco %} · {{ t.endereco }}{% endif %}</span>
+            </div>
+            <span>
+                <a href="{% url 'tutor-update' t.pk %}">Editar</a> ·
+                <a href="{% url 'tutor-delete' t.pk %}">Excluir</a>
+            </span>
         </li>
     {% empty %}
-        <li>Nenhum tutor cadastrado.</li>
+        <li>Nenhum tutor encontrado.</li>
     {% endfor %}
     </ul>
-</body>
-</html>
+
+    {% if is_paginated %}
+    <nav class="paginacao" aria-label="Paginação">
+        {% if page_obj.has_previous %}<a href="?nome={{ request.GET.nome|urlencode }}&page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+        <span>Página {{ page_obj.number }} de {{ paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?nome={{ request.GET.nome|urlencode }}&page={{ page_obj.next_page_number }}">Próxima</a>{% endif %}
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}
