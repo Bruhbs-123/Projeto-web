@@ -3,3 +3,6 @@ venv_teste/
 __pycache__/
 *.pyc
 .env
+staticfiles/
+db.sqlite3
+*.log
