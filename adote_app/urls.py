@@ -1,26 +1,42 @@
-"""
-URL configuration for adote_app project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
-from django.urls import path, include
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
+from django.utils.csp import CSP
+from django.views.decorators.csp import csp_override
+from django.views.generic import RedirectView
+from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
+from . import views
+
+# O Swagger UI e o Redoc usam script e estilo inline: política mais branda só nessas duas rotas.
+CSP_DOCUMENTACAO = {
+    'default-src': [CSP.SELF],
+    'script-src': [CSP.SELF, CSP.UNSAFE_INLINE],
+    'style-src': [CSP.SELF, CSP.UNSAFE_INLINE],
+    'img-src': [CSP.SELF, 'data:'],
+    'worker-src': [CSP.SELF, 'blob:'],
+    'connect-src': [CSP.SELF],
+    'frame-ancestors': [CSP.NONE],
+}
 
 urlpatterns = [
+    path('', RedirectView.as_view(pattern_name='animal-list', permanent=False)),
     path('admin/', admin.site.urls),
-    path("animais/", include("animais.urls")),
-    path("tutores/", include("tutores.urls")),
+    path('login/', views.login_view, name='login'),
+    path('logout/', views.logout_view, name='logout'),
+    path('animais/', include('animais.urls')),
+    path('tutores/', include('tutores.urls')),
     path('saude/', include('saude.urls')),
+
+    # --- API REST ---
+    path('api/', include('api.urls')),
+    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+
+    # --- Documentação da API ---
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/docs/', csp_override(CSP_DOCUMENTACAO)(
+        SpectacularSwaggerView.as_view(url_name='schema')), name='swagger-ui'),
+    path('api/redoc/', csp_override(CSP_DOCUMENTACAO)(
+        SpectacularRedocView.as_view(url_name='schema')), name='redoc'),
 ]
