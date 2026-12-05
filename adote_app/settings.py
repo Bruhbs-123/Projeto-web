@@ -109,6 +109,9 @@ WSGI_APPLICATION = 'adote_app.wsgi.application'
 # ---------------------------------------------------------------------------
 # Banco de dados: SQLite local ou o que vier em DATABASE_URL (ex.: PostgreSQL)
 # ---------------------------------------------------------------------------
+if not os.environ.get('DATABASE_URL', '').strip():
+    os.environ.pop('DATABASE_URL', None)  # vazio no .env = usar SQLite
+
 DATABASES = {
     'default': dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
