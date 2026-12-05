@@ -76,7 +76,7 @@ Documento completo: [Documento de Visão](docs/Documento%20de%20vis%C3%A3o-1.pdf
 | Registro de adoção | Campos `tutor` e `data_adocao` no animal | Implementada (modelo simplificado) |
 | Relatório de adoções do mês | Filtro por mês; imprimir ou salvar em PDF; exige login | Implementada |
 | Calendário de vacinas pendentes | Doses pendentes e atrasadas, agrupadas por mês; imprimir ou salvar em PDF | Implementada |
-| API REST própria | `GET /api/animais` (público) e escrita autenticada, com Swagger e Redoc | Implementada |
+| API REST própria | `GET /api/animais/` (público); escrita, tutores e vacinas com token JWT; Swagger e Redoc | Implementada |
 | Raça e foto (Dog/Cat API) | Lista de raças e foto de referência no formulário do animal | Implementada |
 | Identidade visual | Paleta, fonte Inter e logotipo aplicados em todas as telas; layout responsivo e de impressão | Implementada |
 
@@ -125,7 +125,8 @@ Documento completo: [Documento de Visão](docs/Documento%20de%20vis%C3%A3o-1.pdf
 | Linguagem | Python | 3.13 (testado também em 3.12) |
 | Backend | Django | 6.1.1 |
 | API REST | Django REST Framework | 3.18.1 |
-| Documentação da API | drf-spectacular (Swagger e Redoc) | 0.30.0 |
+| Autenticação da API | djangorestframework-simplejwt (token JWT) | 5.5.1 |
+| Documentação da API | drf-spectacular + sidecar (Swagger e Redoc servidos pelo próprio site) | 0.30.0 |
 | Banco de dados | SQLite (local) · PostgreSQL por `DATABASE_URL` (produção) | — |
 | Frontend | Templates Django, HTML e CSS próprio | — |
 | Integrações HTTP | requests | 2.34.2 |
@@ -152,16 +153,21 @@ Aplicação Django em camadas: apresentação (templates), controle (views e DRF
 - A ViaCEP preenche o endereço do tutor no cadastro, e a Dog/Cat API fornece raça e foto no cadastro do animal. Em ambas, o dado é salvo e usado pelo sistema.
 - Serviços de integração isolados em `services.py`: falhas viram mensagens claras e o cadastro manual continua possível.
 
-### Endpoints da API pública
+### Endpoints da API
+A consulta de animais é pública. O resto exige token JWT: `POST /api/token/` com usuário e senha devolve o token, que vai no cabeçalho `Authorization: Bearer <token>`.
+
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/api/animais` | Público | Animais disponíveis; filtros `especie`, `porte`, `idade`, `cep`; paginação |
-| GET | `/api/animais/{id}` | Público | Detalhes de um animal disponível |
-| POST | `/api/animais` | Autenticado | Cadastra um animal |
-| PUT / PATCH | `/api/animais/{id}` | Autenticado | Atualiza um animal |
-| DELETE | `/api/animais/{id}` | Autenticado | Remove um animal |
+| POST | `/api/token/` e `/api/token/refresh/` | Público | Gera e renova o token JWT |
+| GET | `/api/animais/` | Público | Animais disponíveis; filtros `especie`, `porte`, `idade`, `cep`; 20 por página |
+| GET | `/api/animais/{id}/` | Público | Detalhes de um animal disponível |
+| POST | `/api/animais/` | Token | Cadastra um animal |
+| PUT / PATCH | `/api/animais/{id}/` | Token | Atualiza um animal |
+| DELETE | `/api/animais/{id}/` | Token | Remove um animal |
+| GET | `/api/animais/{id}/vacinas/` | Token | Vacinas do animal |
+| GET, POST, PUT, PATCH, DELETE | `/api/tutores/` e `/api/vacinas/` | Token | CRUD de tutores e vacinas |
 
-Documentação: [documentacao-api.md](docs/api/documentacao-api.md) · [OpenAPI](docs/api/openapi.yaml) · [coleção do Postman](docs/api/adote-anim.postman_collection.json) · Swagger: `https://[URL-DA-APLICACAO]/api/docs/` · Redoc: `https://[URL-DA-APLICACAO]/api/redoc/`
+Documentação: [documentacao-api.md](docs/api/documentacao-api.md) · [OpenAPI](docs/api/openapi.yaml) · Swagger: `https://[URL-DA-APLICACAO]/api/docs/` · Redoc: `https://[URL-DA-APLICACAO]/api/redoc/`
 
 Integrações externas: [plano de integração](docs/plano_integração.md).
 
@@ -238,7 +244,7 @@ python manage.py createsuperuser
 # 6. Executar
 python manage.py runserver
 ```
-**Acesso local:** http://127.0.0.1:8000/ (redireciona para `/animais/`) · Login e administração: http://127.0.0.1:8000/admin/ · Swagger: http://127.0.0.1:8000/api/docs/
+**Acesso local:** http://127.0.0.1:8000/ (redireciona para `/animais/`) · Login: http://127.0.0.1:8000/login/ · Administração: http://127.0.0.1:8000/admin/ · Swagger: http://127.0.0.1:8000/api/docs/
 
 ### Aplicação publicada
 - **URL:** `https://[URL-DA-APLICACAO]`
@@ -261,6 +267,7 @@ Valores reais ficam só no `.env` (não versionado) ou no painel do provedor. Mo
 | `DATABASE_URL` | Em produção | Conexão do banco; vazia usa SQLite local |
 | `DOG_API_KEY` | Recomendada | Chave da The Dog API |
 | `CAT_API_KEY` | Recomendada | Chave da The Cat API |
+| `API_LIMITE_ANONIMO` / `API_LIMITE_USUARIO` | Não | Limite de requisições da API (padrão `100/hour` e `1000/hour`) |
 
 ---
 
@@ -268,12 +275,12 @@ Valores reais ficam só no `.env` (não versionado) ou no painel do provedor. Mo
 ```bash
 python manage.py test
 ```
-**Resultado atual:** 58 testes automatizados, todos passando ([saída completa](docs/seguranca/evidencias/testes-automatizados.txt)). Cobertura percentual: não medida.
+**Resultado atual:** 84 testes automatizados, todos passando (34 só da API REST, em `api/tests.py`). Cobertura percentual: não medida.
 
 | Tipo | Ferramenta | O que verifica |
 |---|---|---|
 | Unitários | Django Test Runner, `unittest.mock` | Validação de vacinas, ViaCEP e Dog/Cat API (timeout, 401, 429, resposta inválida) |
-| Integração | Django Test Client | API (filtros, 400/403/404, paginação), busca, controle de acesso, relatórios, cabeçalhos de segurança |
+| Integração | Django Test Client e APIClient do DRF | API (token JWT, filtros, 400/401/404/429, paginação, CRUD), busca, login e controle de acesso, relatórios |
 | API | Postman (Newman) | 15 requisições e 24 verificações, 0 falhas ([evidência](docs/testes/evidencias/postman-newman-local.txt)) |
 | Manuais | [Roteiro de testes](docs/testes/roteiro-testes-manuais.md) | Cadastro, busca, relatórios, integrações, API e responsividade |
 
@@ -343,7 +350,7 @@ Este repositório segue a política de uso de IA da disciplina (semáforo pedag�
 - `Consulta` existe no banco e no painel `/admin/`, mas não tem telas próprias.
 - A busca por CEP compara o CEP cadastrado no animal (correspondência exata); não calcula proximidade.
 - Por segurança (CSP), as fotos só carregam dos CDNs da Dog/Cat API; uma foto de outro domínio mostra um ícone no lugar.
-- A documentação interativa (Swagger e Redoc) usa uma CDN externa e tem uma política de segurança mais branda, registrada como risco aceito.
+- A documentação interativa (Swagger e Redoc) é servida pelo próprio site (sidecar), mas usa script inline e por isso tem uma política de segurança mais branda só nessas duas rotas, registrada como risco aceito.
 - O DAST foi executado em instância local; a repetição na URL publicada consta no relatório de segurança.
 - As páginas "Home", "Sobre" e "Como funciona" dos protótipos ainda não existem no Django.
 

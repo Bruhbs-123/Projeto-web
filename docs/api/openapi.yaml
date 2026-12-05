@@ -1,0 +1,922 @@
+openapi: 3.0.3
+info:
+  title: API adote.anim
+  version: 1.0.0
+  description: 'API REST do adote.anim. A consulta de animais disponíveis para adoção
+    é pública. Cadastrar, alterar e excluir animais, e acessar tutores e vacinas,
+    exige token JWT: obtenha em POST /api/token/ e envie no cabeçalho "Authorization:
+    Bearer SEU_TOKEN".'
+paths:
+  /api/animais/:
+    get:
+      operationId: animais_list
+      description: Público. Com token, lista também os animais já adotados. Filtros
+        combináveis; 20 por página.
+      summary: Lista os animais disponíveis para adoção
+      parameters:
+      - in: query
+        name: cep
+        schema:
+          type: string
+        description: CEP com 8 dígitos (com ou sem traço)
+      - in: query
+        name: especie
+        schema:
+          type: string
+        description: cachorro, gato ou outro
+      - in: query
+        name: idade
+        schema:
+          type: integer
+        description: Idade em anos
+      - name: page
+        required: false
+        in: query
+        description: Um número de página dentro do conjunto de resultados paginado.
+        schema:
+          type: integer
+      - in: query
+        name: porte
+        schema:
+          type: string
+        description: P (pequeno), M (médio) ou G (grande)
+      tags:
+      - animais
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAnimalList'
+          description: ''
+    post:
+      operationId: animais_create
+      summary: Cadastra um animal (exige token)
+      tags:
+      - animais
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Animal'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Animal'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Animal'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Animal'
+          description: ''
+  /api/animais/{id}/:
+    get:
+      operationId: animais_retrieve
+      summary: Detalhes de um animal
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este animal.
+        required: true
+      tags:
+      - animais
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Animal'
+          description: ''
+    put:
+      operationId: animais_update
+      summary: Altera um animal (exige token)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este animal.
+        required: true
+      tags:
+      - animais
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Animal'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Animal'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Animal'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Animal'
+          description: ''
+    patch:
+      operationId: animais_partial_update
+      summary: Altera parte de um animal (exige token)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este animal.
+        required: true
+      tags:
+      - animais
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAnimal'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAnimal'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAnimal'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Animal'
+          description: ''
+    delete:
+      operationId: animais_destroy
+      summary: Exclui um animal (exige token)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este animal.
+        required: true
+      tags:
+      - animais
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/animais/{id}/vacinas/:
+    get:
+      operationId: animais_vacinas_list
+      description: Permite consultar, pelo ID do animal, o histórico de vacinas vinculado
+        a ele.
+      summary: Retorna as vacinas do animal (exige token)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este animal.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Um número de página dentro do conjunto de resultados paginado.
+        schema:
+          type: integer
+      tags:
+      - animais
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVacinaList'
+          description: ''
+  /api/token/:
+    post:
+      operationId: token_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenObtainPair'
+          description: ''
+  /api/token/refresh/:
+    post:
+      operationId: token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/tutores/:
+    get:
+      operationId: tutores_list
+      summary: Lista os tutores (exige token)
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Um número de página dentro do conjunto de resultados paginado.
+        schema:
+          type: integer
+      tags:
+      - tutores
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTutorList'
+          description: ''
+    post:
+      operationId: tutores_create
+      summary: Cadastra um tutor (exige token)
+      tags:
+      - tutores
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Tutor'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Tutor'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Tutor'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tutor'
+          description: ''
+  /api/tutores/{id}/:
+    get:
+      operationId: tutores_retrieve
+      summary: Detalhes de um tutor (exige token)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este tutor.
+        required: true
+      tags:
+      - tutores
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tutor'
+          description: ''
+    put:
+      operationId: tutores_update
+      summary: Altera um tutor (exige token)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este tutor.
+        required: true
+      tags:
+      - tutores
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Tutor'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Tutor'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Tutor'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tutor'
+          description: ''
+    patch:
+      operationId: tutores_partial_update
+      summary: Altera parte de um tutor (exige token)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este tutor.
+        required: true
+      tags:
+      - tutores
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTutor'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTutor'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTutor'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tutor'
+          description: ''
+    delete:
+      operationId: tutores_destroy
+      summary: Exclui um tutor (exige token)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este tutor.
+        required: true
+      tags:
+      - tutores
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/vacinas/:
+    get:
+      operationId: vacinas_list
+      summary: Lista as vacinas aplicadas (exige token)
+      parameters:
+      - in: query
+        name: animal
+        schema:
+          type: integer
+        description: ID do animal
+      - name: page
+        required: false
+        in: query
+        description: Um número de página dentro do conjunto de resultados paginado.
+        schema:
+          type: integer
+      tags:
+      - vacinas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVacinaList'
+          description: ''
+    post:
+      operationId: vacinas_create
+      summary: Registra uma vacina (exige token)
+      tags:
+      - vacinas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Vacina'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Vacina'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Vacina'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vacina'
+          description: ''
+  /api/vacinas/{id}/:
+    get:
+      operationId: vacinas_retrieve
+      summary: Detalhes de uma vacina (exige token)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este historico vacina.
+        required: true
+      tags:
+      - vacinas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vacina'
+          description: ''
+    put:
+      operationId: vacinas_update
+      summary: Altera uma vacina (exige token)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este historico vacina.
+        required: true
+      tags:
+      - vacinas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Vacina'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Vacina'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Vacina'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vacina'
+          description: ''
+    patch:
+      operationId: vacinas_partial_update
+      summary: Altera parte de uma vacina (exige token)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este historico vacina.
+        required: true
+      tags:
+      - vacinas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVacina'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVacina'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVacina'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vacina'
+          description: ''
+    delete:
+      operationId: vacinas_destroy
+      summary: Exclui uma vacina (exige token)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este historico vacina.
+        required: true
+      tags:
+      - vacinas
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+components:
+  schemas:
+    Animal:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nome:
+          type: string
+          maxLength: 100
+        especie:
+          $ref: '#/components/schemas/EspecieEnum'
+        especie_nome:
+          type: string
+          readOnly: true
+        raca:
+          type: string
+          nullable: true
+          maxLength: 50
+        idade:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+          description: Idade em anos
+        porte:
+          $ref: '#/components/schemas/PorteEnum'
+        porte_nome:
+          type: string
+          readOnly: true
+        descricao:
+          type: string
+          nullable: true
+        cep:
+          type: string
+          description: CEP de onde o animal se encontra
+          maxLength: 9
+        foto_url:
+          nullable: true
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        disponivel_adocao:
+          type: boolean
+        tutor:
+          type: integer
+          nullable: true
+        data_adocao:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - cep
+      - especie
+      - especie_nome
+      - id
+      - idade
+      - nome
+      - porte
+      - porte_nome
+    EspecieEnum:
+      enum:
+      - cachorro
+      - gato
+      - outro
+      type: string
+      description: |-
+        * `cachorro` - Cachorro
+        * `gato` - Gato
+        * `outro` - Outro
+    PaginatedAnimalList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Animal'
+    PaginatedTutorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tutor'
+    PaginatedVacinaList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vacina'
+    PatchedAnimal:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nome:
+          type: string
+          maxLength: 100
+        especie:
+          $ref: '#/components/schemas/EspecieEnum'
+        especie_nome:
+          type: string
+          readOnly: true
+        raca:
+          type: string
+          nullable: true
+          maxLength: 50
+        idade:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+          description: Idade em anos
+        porte:
+          $ref: '#/components/schemas/PorteEnum'
+        porte_nome:
+          type: string
+          readOnly: true
+        descricao:
+          type: string
+          nullable: true
+        cep:
+          type: string
+          description: CEP de onde o animal se encontra
+          maxLength: 9
+        foto_url:
+          nullable: true
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        disponivel_adocao:
+          type: boolean
+        tutor:
+          type: integer
+          nullable: true
+        data_adocao:
+          type: string
+          format: date
+          nullable: true
+    PatchedTutor:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nome:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        telefone:
+          type: string
+          maxLength: 20
+        endereco:
+          type: string
+          nullable: true
+          maxLength: 255
+        cep:
+          type: string
+          nullable: true
+          maxLength: 9
+    PatchedVacina:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        animal:
+          type: integer
+        animal_nome:
+          type: string
+          readOnly: true
+        nome_vacina:
+          type: string
+          maxLength: 100
+        data_aplicacao:
+          type: string
+          format: date
+        proxima_dose:
+          type: string
+          format: date
+          nullable: true
+    PorteEnum:
+      enum:
+      - P
+      - M
+      - G
+      type: string
+      description: |-
+        * `P` - Pequeno
+        * `M` - Médio
+        * `G` - Grande
+    TokenObtainPair:
+      type: object
+      properties:
+        username:
+          type: string
+          writeOnly: true
+        password:
+          type: string
+          writeOnly: true
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - password
+      - refresh
+      - username
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          writeOnly: true
+      required:
+      - access
+      - refresh
+    Tutor:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nome:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        telefone:
+          type: string
+          maxLength: 20
+        endereco:
+          type: string
+          nullable: true
+          maxLength: 255
+        cep:
+          type: string
+          nullable: true
+          maxLength: 9
+      required:
+      - email
+      - id
+      - nome
+      - telefone
+    Vacina:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        animal:
+          type: integer
+        animal_nome:
+          type: string
+          readOnly: true
+        nome_vacina:
+          type: string
+          maxLength: 100
+        data_aplicacao:
+          type: string
+          format: date
+        proxima_dose:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - animal
+      - animal_nome
+      - data_aplicacao
+      - id
+      - nome_vacina
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
