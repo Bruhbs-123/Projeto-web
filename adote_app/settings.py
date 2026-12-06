@@ -4,6 +4,7 @@ from pathlib import Path
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
 from django.utils.csp import CSP
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -35,7 +36,7 @@ DEBUG = env_bool('DEBUG', False)
 SECRET_KEY = os.environ.get('SECRET_KEY', '')
 if not SECRET_KEY:
     if DEBUG:
-        SECRET_KEY = 'chave-apenas-para-desenvolvimento-local'
+        SECRET_KEY = get_random_secret_key()
     else:
         raise ImproperlyConfigured('Defina a variável de ambiente SECRET_KEY (ou use DEBUG=True localmente).')
 
