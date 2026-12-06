@@ -8,7 +8,6 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from . import views
 
-# O Swagger UI e o Redoc usam script e estilo inline: política mais branda só nessas duas rotas.
 CSP_DOCUMENTACAO = {
     'default-src': [CSP.SELF],
     'script-src': [CSP.SELF, CSP.UNSAFE_INLINE],
@@ -28,12 +27,10 @@ urlpatterns = [
     path('tutores/', include('tutores.urls')),
     path('saude/', include('saude.urls')),
 
-    # --- API REST ---
     path('api/', include('api.urls')),
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 
-    # --- Documentação da API ---
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', csp_override(CSP_DOCUMENTACAO)(
         SpectacularSwaggerView.as_view(url_name='schema')), name='swagger-ui'),

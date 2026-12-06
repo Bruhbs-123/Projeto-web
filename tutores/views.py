@@ -10,7 +10,6 @@ from .models import Tutor
 from .services import buscar_endereco, ViaCEPError
 
 
-# Tutores têm dados pessoais (e-mail, telefone, endereço): todas as telas exigem login.
 class TutorListView(LoginRequiredMixin, ListView):
     model = Tutor
     paginate_by = 20

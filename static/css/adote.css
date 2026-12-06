@@ -1,4 +1,3 @@
-/* Identidade visual do adote.anim (docs/prototipos/identidade-visual) */
 :root {
     --marrom: #3E2A1E;
     --cinza: #4A4A4F;
@@ -35,7 +34,6 @@ h1, h2, h3 { color: var(--marrom); line-height: 1.2; }
 h1 { font-size: 1.8rem; margin: 0 0 .25rem; }
 .subtitulo { color: var(--cinza); margin: 0 0 1.5rem; }
 
-/* Topo */
 .topo {
     display: flex;
     flex-wrap: wrap;
@@ -66,7 +64,6 @@ h1 { font-size: 1.8rem; margin: 0 0 .25rem; }
 .conta { display: flex; align-items: center; gap: .75rem; color: var(--cinza); }
 .conta form { margin: 0; }
 
-/* Conteúdo */
 .conteudo {
     flex: 1;
     width: 100%;
@@ -93,7 +90,6 @@ h1 { font-size: 1.8rem; margin: 0 0 .25rem; }
 .cartao-estreito { max-width: 640px; }
 .cartao-login { max-width: 420px; margin: 2rem auto; }
 
-/* Botões */
 .botao, button {
     display: inline-block;
     padding: .55rem 1.1rem;
@@ -115,7 +111,6 @@ h1 { font-size: 1.8rem; margin: 0 0 .25rem; }
 .botao-perigo:hover { background: #7f2716; }
 .acoes { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: 1rem; }
 
-/* Formulários */
 label { font-weight: 600; display: block; margin-bottom: .25rem; }
 input, select, textarea {
     width: 100%;
@@ -144,14 +139,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--laranja); b
 }
 .busca .acoes { margin: 0; }
 
-/* Mensagens */
 .mensagens { list-style: none; padding: 0; margin: 0 0 1.25rem; }
 .mensagem { padding: .75rem 1rem; border-radius: 10px; margin-bottom: .5rem; background: var(--off-white); }
 .mensagem-success { background: #e3eedc; color: var(--verde); }
 .mensagem-error { background: #f6dcd5; color: var(--vermelho); }
 .mensagem-warning { background: #fdf1c4; color: var(--marrom); }
 
-/* Cards de animais */
 .grade {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -189,7 +182,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--laranja); b
 .etiqueta-adotado { background: var(--rosa); color: var(--marrom); }
 .animal-acoes { display: flex; gap: .75rem; margin-top: auto; padding-top: .5rem; font-size: .92rem; }
 
-/* Tabelas */
 .tabela-rolagem { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; background: var(--branco); }
 th, td { padding: .65rem .75rem; text-align: left; border-bottom: 1px solid var(--off-white); }
@@ -206,7 +198,6 @@ th { background: var(--off-white); color: var(--marrom); font-weight: 600; }
     margin-bottom: 1rem;
 }
 
-/* Lista simples */
 .lista { list-style: none; padding: 0; margin: 0; }
 .lista li {
     display: flex;
@@ -218,10 +209,8 @@ th { background: var(--off-white); color: var(--marrom); font-weight: 600; }
 }
 .lista .secundario { color: var(--cinza); font-size: .92rem; }
 
-/* Paginação */
 .paginacao { display: flex; gap: .75rem; align-items: center; justify-content: center; margin-top: 1.5rem; }
 
-/* Rodapé */
 .rodape {
     background: var(--marrom);
     color: var(--off-white);
@@ -231,7 +220,6 @@ th { background: var(--off-white); color: var(--marrom); font-weight: 600; }
 }
 .rodape p { margin: .2rem 0; }
 
-/* Celular */
 @media (max-width: 640px) {
     .topo { padding: .75rem 1rem; }
     .menu { order: 3; width: 100%; }
@@ -239,7 +227,6 @@ th { background: var(--off-white); color: var(--marrom); font-weight: 600; }
     .cartao { padding: 1rem; }
 }
 
-/* Impressão dos relatórios */
 @media print {
     .topo, .rodape, .nao-imprimir, .mensagens { display: none !important; }
     body { background: var(--branco); }

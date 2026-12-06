@@ -19,7 +19,6 @@ class AnimalSerializer(serializers.ModelSerializer):
             'porte', 'porte_nome', 'descricao', 'cep', 'foto_url',
             'disponivel_adocao', 'tutor', 'data_adocao',
         ]
-        # O tutor aparece só pelo id: os dados pessoais dele não são expostos.
         extra_kwargs = {'tutor': {'required': False, 'allow_null': True}}
 
     def validate_idade(self, valor):
@@ -61,7 +60,6 @@ class VacinaSerializer(serializers.ModelSerializer):
         fields = ['id', 'animal', 'animal_nome', 'nome_vacina', 'data_aplicacao', 'proxima_dose']
 
     def validate(self, dados):
-        # Mesmas regras do model (HistoricoVacina.clean)
         aplicacao = dados.get('data_aplicacao', getattr(self.instance, 'data_aplicacao', None))
         proxima = dados.get('proxima_dose', getattr(self.instance, 'proxima_dose', None))
         if aplicacao and aplicacao > date.today():

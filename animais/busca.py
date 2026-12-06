@@ -1,4 +1,3 @@
-"""Filtros de busca de animais, usados pela tela /animais/ e pela API."""
 import re
 
 from .models import Animal
@@ -8,12 +7,6 @@ PORTES = [valor for valor, _ in Animal.PORTE_CHOICES]
 
 
 def filtrar_animais(queryset, parametros):
-    """
-    Aplica os filtros especie, porte, idade e cep.
-
-    Retorna (queryset_filtrado, erros). `erros` é um dicionário
-    {campo: mensagem} com os filtros inválidos (que são ignorados).
-    """
     erros = {}
 
     especie = (parametros.get('especie') or '').strip().lower()
@@ -40,7 +33,6 @@ def filtrar_animais(queryset, parametros):
     cep = re.sub(r'\D', '', parametros.get('cep') or '')
     if parametros.get('cep'):
         if len(cep) == 8:
-            # aceita o CEP salvo com ou sem traço
             queryset = queryset.filter(cep__in=[cep, f'{cep[:5]}-{cep[5:]}'])
         else:
             erros['cep'] = 'O CEP deve ter 8 dígitos.'

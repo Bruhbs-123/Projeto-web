@@ -37,11 +37,9 @@ FILTROS_ANIMAIS = [
 class AnimalViewSet(viewsets.ModelViewSet):
     serializer_class = AnimalSerializer
 
-    # Consulta pública; cadastrar, alterar e excluir exige token JWT válido
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticatedOrReadOnly]
 
-    # Sobrescrevendo o método para aplicar os filtros da busca
     def get_queryset(self):
         queryset = Animal.objects.all().order_by('nome')
         if not self.request.user.is_authenticated:
@@ -80,7 +78,6 @@ class TutorViewSet(viewsets.ModelViewSet):
     queryset = Tutor.objects.all().order_by('nome')
     serializer_class = TutorSerializer
 
-    # Tutores têm dados pessoais: tudo exige token JWT
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 

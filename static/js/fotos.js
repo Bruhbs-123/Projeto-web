@@ -1,4 +1,3 @@
-// Se a foto do animal não carregar (link quebrado ou bloqueado pela CSP), mostra a patinha no lugar.
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.animal-foto img').forEach(function (img) {
         function trocar() {

@@ -1,10 +1,3 @@
-"""
-Configurações do projeto adote.anim (pacote Django: adote_app).
-
-Os valores sensíveis e os que mudam entre desenvolvimento e produção
-vêm de variáveis de ambiente (veja o arquivo .env.example).
-"""
-
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -17,7 +10,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 def carregar_env(caminho):
-    """Lê um arquivo .env simples (CHAVE=valor) sem sobrescrever o ambiente."""
     if not caminho.exists():
         return
     for linha in caminho.read_text(encoding='utf-8').splitlines():
@@ -38,25 +30,18 @@ def env_lista(nome, padrao=''):
 
 carregar_env(BASE_DIR / '.env')
 
-# ---------------------------------------------------------------------------
-# Segurança básica
-# ---------------------------------------------------------------------------
 DEBUG = env_bool('DEBUG', False)
 
 SECRET_KEY = os.environ.get('SECRET_KEY', '')
 if not SECRET_KEY:
     if DEBUG:
-        # Chave só para desenvolvimento local. Em produção a variável é obrigatória.
-        SECRET_KEY = 'chave-apenas-para-desenvolvimento-local'  # nosec B105
+        SECRET_KEY = 'chave-apenas-para-desenvolvimento-local'
     else:
         raise ImproperlyConfigured('Defina a variável de ambiente SECRET_KEY (ou use DEBUG=True localmente).')
 
 ALLOWED_HOSTS = env_lista('ALLOWED_HOSTS', 'localhost,127.0.0.1' if DEBUG else '')
 CSRF_TRUSTED_ORIGINS = env_lista('CSRF_TRUSTED_ORIGINS')
 
-# ---------------------------------------------------------------------------
-# Aplicações
-# ---------------------------------------------------------------------------
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -106,11 +91,8 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'adote_app.wsgi.application'
 
-# ---------------------------------------------------------------------------
-# Banco de dados: SQLite local ou o que vier em DATABASE_URL (ex.: PostgreSQL)
-# ---------------------------------------------------------------------------
 if not os.environ.get('DATABASE_URL', '').strip():
-    os.environ.pop('DATABASE_URL', None)  # vazio no .env = usar SQLite
+    os.environ.pop('DATABASE_URL', None)
 
 DATABASES = {
     'default': dj_database_url.config(
@@ -126,17 +108,11 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-# ---------------------------------------------------------------------------
-# Idioma e fuso
-# ---------------------------------------------------------------------------
 LANGUAGE_CODE = 'pt-br'
 TIME_ZONE = 'America/Sao_Paulo'
 USE_I18N = True
 USE_TZ = True
 
-# ---------------------------------------------------------------------------
-# Arquivos estáticos (servidos pelo WhiteNoise em produção)
-# ---------------------------------------------------------------------------
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
@@ -151,22 +127,13 @@ STORAGES = {
 }
 WHITENOISE_ALLOW_ALL_ORIGINS = False
 
-# ---------------------------------------------------------------------------
-# Login das telas
-# ---------------------------------------------------------------------------
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'animal-list'
 LOGOUT_REDIRECT_URL = 'login'
 
-# ---------------------------------------------------------------------------
-# Integrações externas (chaves só no ambiente)
-# ---------------------------------------------------------------------------
 DOG_API_KEY = os.environ.get('DOG_API_KEY', '')
 CAT_API_KEY = os.environ.get('CAT_API_KEY', '')
 
-# ---------------------------------------------------------------------------
-# API REST (Django REST Framework + token JWT + Swagger)
-# ---------------------------------------------------------------------------
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -207,9 +174,6 @@ SPECTACULAR_SETTINGS = {
     'REDOC_DIST': 'SIDECAR',
 }
 
-# ---------------------------------------------------------------------------
-# Content Security Policy (CSP nativa do Django 6)
-# ---------------------------------------------------------------------------
 SECURE_CSP = {
     'default-src': [CSP.SELF],
     'script-src': [CSP.SELF, CSP.NONCE],
@@ -223,9 +187,6 @@ SECURE_CSP = {
     'object-src': [CSP.NONE],
 }
 
-# ---------------------------------------------------------------------------
-# Produção (DEBUG=False): HTTPS, HSTS e cookies seguros
-# ---------------------------------------------------------------------------
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True
 SECURE_CONTENT_TYPE_NOSNIFF = True

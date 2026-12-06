@@ -16,7 +16,6 @@ from .models import Animal
 
 
 class AnimalListView(ListView):
-    """Lista e busca de animais (pública). Sem login, só os disponíveis."""
     model = Animal
     paginate_by = 20
 

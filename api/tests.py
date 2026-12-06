@@ -18,12 +18,11 @@ def criar_animal(**extra):
 
 class BaseAPITest(TestCase):
     def setUp(self):
-        cache.clear()  # zera o limite de requisições entre os testes
+        cache.clear()
         self.client = APIClient()
         self.usuario = User.objects.create_user('equipe', password='Senha!Forte123')
 
     def autenticar(self):
-        """Obtém o token JWT pela API, como um cliente de verdade faria."""
         resposta = self.client.post('/api/token/', {'username': 'equipe', 'password': 'Senha!Forte123'},
                                     format='json')
         self.assertEqual(resposta.status_code, 200)
@@ -68,7 +67,7 @@ class AnimaisAPITests(BaseAPITest):
     def test_lista_publica_sem_token(self):
         resposta = self.client.get('/api/animais/')
         self.assertEqual(resposta.status_code, 200)
-        self.assertEqual(self.nomes(resposta), ['Mimi', 'Rex'])  # Bob já foi adotado
+        self.assertEqual(self.nomes(resposta), ['Mimi', 'Rex'])
 
     def test_resposta_paginada(self):
         resposta = self.client.get('/api/animais/').json()
