@@ -263,11 +263,64 @@ Com `DEBUG` ligado, aparece no topo de todas as páginas uma barra **"Modo demon
 
 ### Implantação
 
-> **Fotos enviadas:** ficam na pasta `media/` (fora do Git). Em produção, o servidor precisa entregar essa pasta no endereço `/media/` (no PythonAnywhere: aba *Web* → *Static files*, URL `/media/` → pasta `media`). Em serviços com disco temporário, como o Render gratuito, as fotos se perdem a cada nova publicação.
- 
-- **Ambiente:** [PREENCHER — ex.: Render, Railway]
-- **URL de produção:** [PREENCHER]
-- **Observações:** [PREENCHER — ex.: configurar variáveis de ambiente no painel do provedor]
+- **Ambiente:** PythonAnywhere (plano gratuito), com HTTPS
+- **URL de produção:** [PREENCHER — https://USUARIO.pythonanywhere.com]
+- **Observações:** as variáveis de ambiente ficam no arquivo WSGI do PythonAnywhere (nunca no Git)
+
+**Passo a passo**
+
+1. Criar a conta em pythonanywhere.com (plano *Beginner*). O nome de usuário vira o endereço do site.
+2. Em *Consoles* → *Bash*:
+   ```bash
+   git clone https://github.com/Bruhbs-123/Projeto-web.git
+   cd Projeto-web
+   python3.12 -m venv venv
+   source venv/bin/activate
+   pip install -r requirements.txt
+   python manage.py migrate
+   python manage.py collectstatic
+   python manage.py createsuperuser
+   python manage.py criar_demo          # dados de exemplo (opcional)
+   python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+   ```
+   O último comando gera a `DJANGO_SECRET_KEY` usada no passo 4.
+3. Em *Web* → *Add a new web app* → *Manual configuration* → *Python 3.12*. Preencher:
+   - *Source code*: `/home/USUARIO/Projeto-web`
+   - *Virtualenv*: `/home/USUARIO/Projeto-web/venv`
+   - *Static files*: `/static/` → `/home/USUARIO/Projeto-web/staticfiles` e `/media/` → `/home/USUARIO/Projeto-web/media`
+   - *Force HTTPS*: ligado
+4. Abrir o *WSGI configuration file* e trocar o conteúdo por:
+   ```python
+   import os, sys
+   caminho = '/home/USUARIO/Projeto-web'
+   if caminho not in sys.path:
+       sys.path.insert(0, caminho)
+
+   os.environ['DJANGO_SETTINGS_MODULE'] = 'adote_app.settings'
+   os.environ['DJANGO_DEBUG'] = 'False'
+   os.environ['DJANGO_SECRET_KEY'] = 'CHAVE_GERADA_NO_PASSO_2'
+   os.environ['DJANGO_ALLOWED_HOSTS'] = 'USUARIO.pythonanywhere.com'
+   os.environ['DJANGO_CSRF_TRUSTED_ORIGINS'] = 'https://USUARIO.pythonanywhere.com'
+   os.environ['DOG_API_KEY'] = 'CHAVE_DA_DOG_API'
+   os.environ['CAT_API_KEY'] = 'CHAVE_DA_CAT_API'
+   # os.environ['DJANGO_DEMO'] = 'True'   # só no dia da apresentação (entra sem senha!)
+
+   from django.core.wsgi import get_wsgi_application
+   application = get_wsgi_application()
+   ```
+5. Clicar em **Reload** e abrir o endereço.
+
+**Para atualizar depois de novos commits:** no console Bash, `cd Projeto-web && git pull && source venv/bin/activate && pip install -r requirements.txt && python manage.py migrate && python manage.py collectstatic --noinput`, e depois **Reload** na aba *Web*.
+
+**Cuidados**
+
+- Com `DJANGO_DEBUG=False`, o Django força HTTPS (`SECURE_SSL_REDIRECT`), envia HSTS (1 hora, ajustável por `DJANGO_HSTS_SECONDS`) e só manda cookies por HTTPS. `python manage.py check --deploy` confere essas configurações.
+- **Fotos enviadas:** ficam na pasta `media/` (fora do Git), entregue em `/media/` pelo mapeamento do passo 3. Em serviços com disco temporário, como o Render gratuito, as fotos se perdem a cada nova publicação.
+- **APIs externas:** no plano gratuito, o servidor só acessa os sites de uma lista liberada pelo PythonAnywhere. Se a ViaCEP ou a Dog/Cat API não estiverem nela, os formulários mostram o aviso e deixam preencher à mão.
+- **E-mail:** sem `DJANGO_EMAIL_HOST`, o aviso de pedido de adoção não é enviado (aparece só no log). Para enviar de verdade, configurar `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_USER` e `DJANGO_EMAIL_PASSWORD` no WSGI (veja `.env.example`).
+- **Modo demonstração:** desligado em produção. Se ligado (`DJANGO_DEMO=True`), qualquer pessoa entra como o abrigo e o tutor de exemplo sem senha.
+- O site gratuito precisa ser renovado periodicamente pelo botão da aba *Web*.
+
 ---
  
 ## 9. Configuração

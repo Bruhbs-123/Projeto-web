@@ -39,6 +39,16 @@ CSRF_TRUSTED_ORIGINS = [
 # Em produção (DEBUG=False), cookies só trafegam por HTTPS.
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+
+if not DEBUG:
+    # O PythonAnywhere (como outros serviços) recebe o HTTPS num "proxy" e repassa ao Django,
+    # avisando no cabeçalho X-Forwarded-Proto. Com isto, o Django sabe que a conexão é segura.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    # Quem abrir http:// é redirecionado para https://.
+    SECURE_SSL_REDIRECT = True
+    # HSTS: o navegador passa a usar só HTTPS neste site pelo tempo indicado (em segundos).
+    # Começa com 1 hora; depois que tudo estiver estável, pode subir (ex.: 2592000 = 30 dias).
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '3600'))
 # Código do formulário vencido (ex.: trocou de perfil em outra aba): aviso amigável em vez do 403 cru.
 CSRF_FAILURE_VIEW = 'contas.views.csrf_falhou'
 
@@ -156,12 +166,28 @@ LOGOUT_REDIRECT_URL = 'home'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-# Em desenvolvimento, os e-mails (ex.: aviso de pedido de adoção ao abrigo) aparecem no terminal do runserver.
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# Sem DJANGO_EMAIL_HOST (desenvolvimento), os e-mails (ex.: aviso de pedido de adoção ao abrigo)
+# aparecem no terminal do runserver. Com ele (produção), saem de verdade por SMTP.
+if os.environ.get('DJANGO_EMAIL_HOST'):
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'OPTIONS': {
+                'host': os.environ['DJANGO_EMAIL_HOST'],
+                'port': int(os.environ.get('DJANGO_EMAIL_PORT', '587')),
+                'username': os.environ.get('DJANGO_EMAIL_USER', ''),
+                'password': os.environ.get('DJANGO_EMAIL_PASSWORD', ''),
+                'use_tls': True,
+                'timeout': 10,
+            },
+        },
+    }
+else:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
 DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'adote.anim <nao-responda@adote.anim>')
 
 
