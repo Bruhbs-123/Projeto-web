@@ -10,7 +10,7 @@ from . import services
 from .forms import AdocaoForm
 from tutores.models import Tutor
 
-from .models import Adocao, Animal
+from .models import Adocao, Animal, SolicitacaoAdocao
 
 
 def resposta_falsa(status=200, dados=None):
@@ -138,6 +138,24 @@ class RelatorioAdocoesTests(TestCase):
         self.client.logout()
         self.assertNotContains(self.client.get(reverse('adocao-list')), 'Relatório do mês')
 
+    def test_lista_de_adocoes_esconde_tutor_de_quem_nao_pode_ver(self):
+        tutor = Tutor.objects.create(nome='Carla Souza', email='carla@exemplo.com', telefone='1')
+        Adocao.objects.create(animal=criar_animal(nome='Pipoca'), tutor=tutor, observacoes='Mora em apartamento')
+
+        resposta = self.client.get(reverse('adocao-list'))  # logado como abrigo
+        self.assertContains(resposta, 'Carla Souza')
+        self.assertContains(resposta, 'Mora em apartamento')
+
+        for usuario in [None, usuario_com_perfil('Tutor')]:  # visitante e tutor
+            self.client.logout()
+            if usuario:
+                self.client.force_login(usuario)
+            resposta = self.client.get(reverse('adocao-list'))
+            self.assertContains(resposta, 'Pipoca')  # quem foi adotado continua público
+            self.assertNotContains(resposta, 'Carla Souza')
+            self.assertNotContains(resposta, 'Mora em apartamento')
+            self.assertNotContains(resposta, 'Tutor (adotante)')
+
     def test_mostra_so_adocoes_do_mes_atual(self):
         hoje = date.today()
         mes_passado = hoje.replace(day=1) - timedelta(days=1)
@@ -230,6 +248,8 @@ class DocumentacaoApiTests(TestCase):
 
     def test_paginas_de_documentacao_abrem(self):
         self.assertEqual(self.client.get(reverse('api-docs')).status_code, 200)
+        # A documentação existe, mas não aparece no menu (é para outros sistemas, não para quem usa o site).
+        self.assertNotContains(self.client.get(reverse('home')), '>API</a>')
         self.assertEqual(self.client.get(reverse('api-redoc')).status_code, 200)
 
     def test_endereco_api_leva_para_a_documentacao(self):
@@ -376,3 +396,204 @@ class MensagensTests(TestCase):
         resposta = self.client.post(reverse('animal-create'), {'nome': ''})
         self.assertContains(resposta, 'Não foi possível salvar. Confira os campos destacados.')
         self.assertContains(resposta, 'mensagem-error')
+
+
+def imagem_png(nome='rex.png'):
+    """Gera uma imagem PNG pequena de verdade (o ImageField confere se é imagem)."""
+    from io import BytesIO
+    from PIL import Image
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    arquivo = BytesIO()
+    Image.new('RGB', (10, 10), 'orange').save(arquivo, 'PNG')
+    return SimpleUploadedFile(nome, arquivo.getvalue(), content_type='image/png')
+
+
+class FotoDoAnimalTests(TestCase):
+    """O abrigo envia a foto real; a foto da raça (API) só aparece se não houver a real, com aviso."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+        from django.test import override_settings
+        # As fotos dos testes vão para uma pasta temporária, apagada no final.
+        self.pasta = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.pasta, ignore_errors=True)
+        configuracao = override_settings(MEDIA_ROOT=self.pasta)
+        configuracao.enable()
+        self.addCleanup(configuracao.disable)
+        self.usuario = usuario_com_perfil('Abrigo')
+        self.client.force_login(self.usuario)
+        self.dados = {'nome': 'Bolt', 'especie': 'cachorro', 'idade': 2, 'porte': 'M',
+                      'cep': '70000000', 'status': 'disponivel'}
+
+    def test_abrigo_envia_a_foto_real(self):
+        resposta = self.client.post(reverse('animal-create'), {**self.dados, 'foto': imagem_png()})
+        self.assertRedirects(resposta, reverse('animal-list'))
+        animal = Animal.objects.get(nome='Bolt')
+        self.assertTrue(animal.foto.name.startswith('animais/'))
+        self.assertFalse(animal.foto_ilustrativa)
+        ficha = self.client.get(reverse('animal-detail', args=[animal.pk]))
+        self.assertContains(ficha, animal.foto.url)
+        self.assertNotContains(ficha, 'Foto ilustrativa da raça')
+
+    def test_formulario_envia_arquivos(self):
+        resposta = self.client.get(reverse('animal-create'))
+        self.assertContains(resposta, 'enctype="multipart/form-data"')
+        self.assertContains(resposta, 'name="foto"')
+
+    def test_arquivo_que_nao_e_imagem_e_recusado(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        falso = SimpleUploadedFile('virus.png', b'isto nao e uma imagem', content_type='image/png')
+        resposta = self.client.post(reverse('animal-create'), {**self.dados, 'foto': falso})
+        self.assertEqual(resposta.status_code, 200)
+        self.assertFalse(Animal.objects.filter(nome='Bolt').exists())
+        self.assertTrue(resposta.context['form'].errors['foto'])
+
+    def test_foto_grande_demais_e_recusada(self):
+        with patch('animais.forms.TAMANHO_MAXIMO_FOTO', 10):  # limite minúsculo só para o teste
+            resposta = self.client.post(reverse('animal-create'), {**self.dados, 'foto': imagem_png()})
+        self.assertContains(resposta, 'passa de 5 MB')
+        self.assertFalse(Animal.objects.filter(nome='Bolt').exists())
+
+    def test_sem_foto_real_mostra_a_da_raca_com_aviso(self):
+        animal = criar_animal(foto_url='https://images.dog.ceo/breeds/labrador/1.jpg')
+        self.assertTrue(animal.foto_ilustrativa)
+        for pagina in [reverse('animal-list'), reverse('animal-detail', args=[animal.pk])]:
+            resposta = self.client.get(pagina)
+            self.assertContains(resposta, 'https://images.dog.ceo/breeds/labrador/1.jpg')
+            self.assertContains(resposta, 'Foto ilustrativa da raça')
+
+    def test_api_informa_a_foto_e_se_e_ilustrativa(self):
+        criar_animal(nome='Ilustrado', foto_url='https://images.dog.ceo/breeds/labrador/1.jpg')
+        self.client.post(reverse('animal-create'), {**self.dados, 'foto': imagem_png()})
+        dados = {a['nome']: a for a in self.client.get('/api/v1/animais/').json()['results']}
+        self.assertTrue(dados['Ilustrado']['foto_ilustrativa'])
+        self.assertIsNone(dados['Ilustrado']['foto'])
+        self.assertFalse(dados['Bolt']['foto_ilustrativa'])
+        self.assertTrue(dados['Bolt']['foto'].startswith('http://testserver/media/animais/'))
+
+
+class FichaEscondeTutorTests(TestCase):
+    def test_nome_do_tutor_so_aparece_para_quem_pode(self):
+        tutor = Tutor.objects.create(nome='Carla Souza', email='carla@exemplo.com', telefone='1')
+        animal = criar_animal(status='adotado', tutor=tutor)
+        url = reverse('animal-detail', args=[animal.pk])
+        self.assertNotContains(self.client.get(url), 'Carla Souza')  # visitante
+        self.client.force_login(usuario_com_perfil('Tutor'))
+        self.assertNotContains(self.client.get(url), 'Carla Souza')  # outro tutor
+        self.client.force_login(usuario_com_perfil('Abrigo'))
+        self.assertContains(self.client.get(url), 'Carla Souza')
+
+
+class PedidoDeAdocaoTests(TestCase):
+    """Caso de uso UC06 - Solicitar Adoção: o tutor pede pelo site, o abrigo aprova ou recusa."""
+
+    def setUp(self):
+        from tutores.models import Abrigo
+        self.conta_abrigo = usuario_com_perfil('Abrigo', 'Patas')
+        self.abrigo = self.conta_abrigo.abrigo
+        self.animal = criar_animal(nome='Thor', abrigo=self.abrigo)
+        self.conta_ana = usuario_com_perfil('Tutor', 'Ana')
+        self.ana = self.conta_ana.tutor
+        self.url = reverse('solicitar-adocao', args=[self.animal.pk])
+
+    def pedir(self, conta=None, mensagem='Moro em casa com quintal.'):
+        self.client.force_login(conta or self.conta_ana)
+        return self.client.post(self.url, {'mensagem': mensagem})
+
+    def test_visitante_ve_o_botao_e_vai_para_o_login(self):
+        ficha = self.client.get(reverse('animal-detail', args=[self.animal.pk]))
+        self.assertContains(ficha, 'Quero adotar')
+        self.assertRedirects(self.client.get(self.url), reverse('login') + '?next=' + self.url)
+
+    def test_tutor_pede_animal_fica_em_processo_e_abrigo_e_avisado(self):
+        from django.core import mail
+        self.client.force_login(self.conta_ana)
+        tela = self.client.get(self.url)
+        self.assertContains(tela, 'Ana@exemplo.com')  # mostra os dados de contato do cadastro
+        resposta = self.pedir()
+        self.assertRedirects(resposta, reverse('solicitacao-list'))
+        pedido = SolicitacaoAdocao.objects.get()
+        self.assertEqual((pedido.tutor, pedido.status), (self.ana, 'pendente'))
+        self.animal.refresh_from_db()
+        self.assertEqual(self.animal.status, 'em_processo')
+        self.assertEqual(mail.outbox[0].to, ['Patas@exemplo.com'])
+        self.assertIn('Moro em casa com quintal.', mail.outbox[0].body)
+
+    def test_segundo_tutor_nao_consegue_pedir_e_ve_parecidos(self):
+        self.pedir()
+        criar_animal(nome='Bidu', abrigo=self.abrigo)  # outro cachorro disponível
+        bia = usuario_com_perfil('Tutor', 'Bia')
+        resposta = self.pedir(bia)
+        self.assertRedirects(resposta, reverse('animal-detail', args=[self.animal.pk]))
+        self.assertEqual(SolicitacaoAdocao.objects.count(), 1)
+        ficha = self.client.get(reverse('animal-detail', args=[self.animal.pk]))
+        self.assertContains(ficha, 'já tem um pedido de adoção em andamento')
+        self.assertNotContains(ficha, 'Quero adotar')
+        self.assertContains(ficha, 'Bidu')  # fluxo 3a: sugere animais parecidos
+
+    def test_banco_nao_aceita_dois_pedidos_pendentes_para_o_mesmo_animal(self):
+        from django.db import IntegrityError, transaction
+        SolicitacaoAdocao.objects.create(animal=self.animal, tutor=self.ana)
+        outro = Tutor.objects.create(nome='Bia', email='bia@exemplo.com', telefone='2')
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            SolicitacaoAdocao.objects.create(animal=self.animal, tutor=outro)
+        # Pedidos já encerrados não contam: pode haver um novo pendente.
+        SolicitacaoAdocao.objects.update(status='recusada')
+        SolicitacaoAdocao.objects.create(animal=self.animal, tutor=outro)
+
+    def test_abrigo_nao_ve_o_botao_nem_consegue_pedir(self):
+        self.client.force_login(self.conta_abrigo)
+        self.assertNotContains(self.client.get(reverse('animal-detail', args=[self.animal.pk])), 'Quero adotar')
+        self.client.post(self.url, {'mensagem': ''})
+        self.assertFalse(SolicitacaoAdocao.objects.exists())
+
+    def test_abrigo_ve_so_pedidos_dos_seus_animais_e_o_contador(self):
+        self.pedir()
+        self.client.force_login(self.conta_abrigo)
+        lista = self.client.get(reverse('solicitacao-list'))
+        self.assertContains(lista, 'Ana@exemplo.com')
+        self.assertContains(lista, '<span class="contador">1</span>', html=True)
+        self.client.force_login(usuario_com_perfil('Abrigo', 'Outro'))
+        self.assertNotContains(self.client.get(reverse('solicitacao-list')), 'Ana@exemplo.com')
+
+    def test_abrigo_recusa_e_animal_volta_a_ficar_disponivel(self):
+        self.pedir()
+        pedido = SolicitacaoAdocao.objects.get()
+        self.client.force_login(self.conta_abrigo)
+        self.client.post(reverse('solicitacao-responder', args=[pedido.pk, 'recusar']))
+        pedido.refresh_from_db()
+        self.animal.refresh_from_db()
+        self.assertEqual((pedido.status, self.animal.status), ('recusada', 'disponivel'))
+
+    def test_abrigo_aprova_e_vai_registrar_a_adocao(self):
+        self.pedir()
+        pedido = SolicitacaoAdocao.objects.get()
+        self.client.force_login(self.conta_abrigo)
+        resposta = self.client.post(reverse('solicitacao-responder', args=[pedido.pk, 'aprovar']))
+        self.assertRedirects(resposta, f"{reverse('adocao-create')}?animal={self.animal.pk}&tutor={self.ana.pk}")
+        Adocao.objects.create(animal=self.animal, tutor=self.ana)
+        pedido.refresh_from_db()
+        self.animal.refresh_from_db()
+        self.assertEqual((pedido.status, self.animal.status, self.animal.tutor), ('aprovada', 'adotado', self.ana))
+
+    def test_outro_abrigo_nao_responde_pedido(self):
+        self.pedir()
+        pedido = SolicitacaoAdocao.objects.get()
+        self.client.force_login(usuario_com_perfil('Abrigo', 'Outro'))
+        resposta = self.client.post(reverse('solicitacao-responder', args=[pedido.pk, 'recusar']))
+        self.assertEqual(resposta.status_code, 404)
+
+    def test_tutor_cancela_e_so_o_proprio_pedido(self):
+        self.pedir()
+        pedido = SolicitacaoAdocao.objects.get()
+        self.client.force_login(usuario_com_perfil('Tutor', 'Bia'))
+        self.assertEqual(self.client.post(reverse('solicitacao-responder', args=[pedido.pk, 'cancelar'])).status_code, 404)
+        self.client.force_login(self.conta_ana)
+        self.client.post(reverse('solicitacao-responder', args=[pedido.pk, 'cancelar']))
+        pedido.refresh_from_db()
+        self.animal.refresh_from_db()
+        self.assertEqual((pedido.status, self.animal.status), ('cancelada', 'disponivel'))
+        ficha = self.client.get(reverse('animal-detail', args=[self.animal.pk]))
+        self.assertContains(ficha, 'Cancelado pelo adotante')
+        self.assertContains(ficha, 'Quero adotar')  # pode pedir de novo

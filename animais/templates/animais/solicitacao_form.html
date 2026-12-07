@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Quero adotar {{ animal.nome }}{% endblock %}
+{% block conteudo %}
+{# Pedido de adoção (UC06). Os dados de contato vêm do cadastro do tutor; ele só escreve a mensagem. #}
+<div class="cartao" style="max-width: 640px; margin: 0 auto;">
+    <h1>Quero adotar {{ animal.nome }}</h1>
+    <p class="subtitulo">{{ animal.abrigo|default:"O abrigo" }} recebe seu pedido e entra em contato com você.
+        Enquanto isso, {{ animal.nome }} fica "Em processo" e ninguém mais pode pedir.</p>
+
+    <h3>Seus dados de contato</h3>
+    <dl class="dados">
+        <dt>Nome</dt><dd>{{ tutor.nome }}</dd>
+        <dt>E-mail</dt><dd>{{ tutor.email }}</dd>
+        <dt>Telefone</dt><dd>{{ tutor.telefone }}</dd>
+    </dl>
+    <p><a href="{% url 'tutor-update' tutor.pk %}">Corrigir meus dados</a></p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <p>
+            {{ form.mensagem.label_tag }}
+            {{ form.mensagem }}
+            <span class="helptext">{{ form.mensagem.help_text }}</span>
+            {{ form.mensagem.errors }}
+        </p>
+        <div class="acoes">
+            <button type="submit">Enviar pedido</button>
+            <a class="botao leve" href="{% url 'animal-detail' animal.pk %}">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

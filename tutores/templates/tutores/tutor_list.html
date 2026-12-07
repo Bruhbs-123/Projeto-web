@@ -1,12 +1,14 @@
 {% extends "base.html" %}
-{% block titulo %}Tutores{% endblock %}
+{% block titulo %}{% if user.abrigo or user.is_superuser %}Adotantes{% else %}Meu cadastro{% endif %}{% endblock %}
 {% block conteudo %}
+{% include "_abas_adocoes.html" %}
 <div class="cabecalho-pagina">
     <div>
-        <h1>{% if user.abrigo or user.is_superuser %}Tutores{% else %}Meu cadastro{% endif %}</h1>
-        <p class="subtitulo">Dados pessoais: só abrigos veem a lista completa; cada tutor vê apenas o próprio cadastro.</p>
+        <h1>{% if user.abrigo or user.is_superuser %}Adotantes{% else %}Meu cadastro{% endif %}</h1>
+        <p class="subtitulo">Dados pessoais: só abrigos veem a lista completa; cada tutor vê apenas o próprio cadastro.
+            {% if user.abrigo %}O abrigo só altera quem ainda não tem conta: depois que o adotante cria a conta, os dados são dele.{% endif %}</p>
     </div>
-    {% if user.abrigo or user.is_superuser %}<a class="botao" href="{% url 'tutor-create' %}">Novo tutor</a>{% endif %}
+    {% if user.abrigo or user.is_superuser %}<a class="botao" href="{% url 'tutor-create' %}">Cadastrar adotante</a>{% endif %}
 </div>
 <div class="tabela-wrap">
 <table>
@@ -17,12 +19,17 @@
             <td>{{ t.email }}<br>{{ t.telefone }}</td>
             <td>{{ t.endereco|default:"-" }}</td>
             <td>
-                {% if perms.tutores.change_tutor %}<a href="{% url 'tutor-update' t.pk %}">Editar</a>{% endif %}
-                {% if perms.tutores.delete_tutor %}<a href="{% url 'tutor-delete' t.pk %}">Excluir</a>{% endif %}
+                {# Mesma regra do TutoresEditaveisMixin: admin, o próprio tutor, ou abrigo para quem ainda não tem conta. #}
+                {% if user.is_superuser or t.usuario_id == user.pk or not t.usuario_id %}
+                    {% if perms.tutores.change_tutor %}<a href="{% url 'tutor-update' t.pk %}">Editar</a>{% endif %}
+                    {% if perms.tutores.delete_tutor %}<a href="{% url 'tutor-delete' t.pk %}">Excluir</a>{% endif %}
+                {% else %}
+                    <span class="helptext">Tem conta própria</span>
+                {% endif %}
             </td>
         </tr>
     {% empty %}
-        <tr><td colspan="4">Nenhum tutor cadastrado.</td></tr>
+        <tr><td colspan="4">Nenhum cadastro.</td></tr>
     {% endfor %}
 </table>
 </div>

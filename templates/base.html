@@ -37,29 +37,50 @@
                 <img src="{% static 'img/logo.png' %}" alt="Logotipo adote.anim">
                 adote.anim
             </a>
-            <nav class="menu">
-                <a href="{% url 'animal-list' %}">Encontrar um pet</a>
-                <a href="{% url 'adocao-list' %}">Adoções</a>
-                <a href="{% url 'abrigo-list' %}">Abrigos</a>
-                {% if user.is_authenticated %}{# tutores e saúde são dados privados: só para quem tem conta #}
-                <a href="{% url 'tutor-list' %}">{% if user.abrigo or user.is_superuser %}Tutores{% else %}Meu cadastro{% endif %}</a>
-                <a href="{% url 'saude:vacina_list' %}">Vacinas</a>
-                <a href="{% url 'saude:consulta_list' %}">Consultas</a>
+            {# Celular: o menu fica escondido atrás do botão ☰ (static/js/menu.js abre e fecha). #}
+            <button type="button" class="menu-botao leve" aria-expanded="false" aria-controls="menu-principal" aria-label="Abrir menu">☰</button>
+            {# Menu principal: poucos itens, o da página atual destacado (SECAO vem de contas/context_processors.py). #}
+            <nav class="menu" id="menu-principal" aria-label="Menu principal">
+                <a href="{% url 'home' %}" {% if SECAO == 'inicio' %}class="ativo" aria-current="page"{% endif %}>Início</a>
+                <a href="{% url 'abrigo-list' %}" {% if SECAO == 'abrigos' %}class="ativo" aria-current="page"{% endif %}>Abrigos</a>
+                {% if user.abrigo or user.is_superuser %}
+                    {# Abrigo: pedidos, adoções, adotantes e relatório ficam juntos, em abas, dentro de "Adoções". #}
+                    <a href="{% url 'solicitacao-list' %}" {% if SECAO == 'adocoes' %}class="ativo" aria-current="page"{% endif %}>Adoções{% if PEDIDOS_PENDENTES %} <span class="contador" title="Pedidos esperando resposta">{{ PEDIDOS_PENDENTES }}</span>{% endif %}</a>
+                {% elif user.tutor %}
+                    <a href="{% url 'solicitacao-list' %}" {% if SECAO == 'pedidos' %}class="ativo" aria-current="page"{% endif %}>Meus pedidos</a>
                 {% endif %}
-                <a href="{% url 'api-docs' %}">API</a>
                 {% if user.is_authenticated %}
-                    <span class="usuario">
-                        Olá, {{ user.first_name|default:user.username }}
-                        ({% if user.is_superuser %}Admin{% else %}{% for g in user.groups.all %}{{ g.name }}{% endfor %}{% endif %})
-                    </span>
-                    <form method="post" action="{% url 'logout' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="leve pequeno">Sair</button>
-                    </form>
+                    {# Vacinas, consultas e doses pendentes ficam em abas dentro de "Saúde". #}
+                    <a href="{% url 'saude:vacina_list' %}" {% if SECAO == 'saude' %}class="ativo" aria-current="page"{% endif %}>Saúde</a>
+                {% endif %}
+                {# A API é para outros sistemas (sites parceiros), não para quem usa o site: fica fora do menu. Documentação em /api/v1/docs/. #}
+
+                <div class="menu-direita">
+                {% if user.is_authenticated %}
+                    {# Menu da conta: o nome da pessoa abre as opções dela (padrão de "menu do usuário"). #}
+                    <details class="menu-conta">
+                        <summary {% if SECAO == 'conta' %}class="ativo"{% endif %}>
+                            {% if user.abrigo %}{{ user.abrigo.nome }}{% else %}{{ user.first_name|default:user.username }}{% endif %}
+                            <span class="perfil">{% if user.is_superuser %}Admin{% else %}{% for g in user.groups.all %}{{ g.name }}{% endfor %}{% endif %}</span>
+                        </summary>
+                        <div class="menu-conta-opcoes">
+                            {% if user.abrigo %}
+                                <a href="{% url 'abrigo-update' user.abrigo.pk %}">Meu abrigo</a>
+                            {% elif user.tutor %}
+                                <a href="{% url 'tutor-list' %}">Meu cadastro</a>
+                            {% endif %}
+                            {% if user.is_superuser %}<a href="{% url 'admin:index' %}">Administração</a>{% endif %}
+                            <form method="post" action="{% url 'logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="link">Sair</button>
+                            </form>
+                        </div>
+                    </details>
                 {% else %}
                     <a href="{% url 'login' %}">Entrar</a>
                     <a class="botao pequeno" href="{% url 'cadastro' %}">Criar conta</a>
                 {% endif %}
+                </div>
             </nav>
         </div>
     </header>
@@ -73,6 +94,7 @@
         <strong>adote.anim</strong> · Adoção com informação. Cuidado com propósito.
     </footer>
 
+    <script src="{% static 'js/menu.js' %}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

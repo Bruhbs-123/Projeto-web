@@ -14,6 +14,8 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import path, include
 from django.contrib import admin
 from django.views.generic import RedirectView
@@ -21,13 +23,14 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, Spec
 from rest_framework.routers import DefaultRouter
 
 from animais.api import AnimalViewSet
-from contas.views import home
+from animais.views import AnimalListView
 
 router = DefaultRouter()
 router.register("animais", AnimalViewSet, basename="api-animais")
 
 urlpatterns = [
-    path("", home, name="home"),
+    # Página inicial = busca de pets (mesma view de /animais/, com o template da página inicial).
+    path("", AnimalListView.as_view(template_name="home.html"), name="home"),
     path("contas/", include("contas.urls")),
     # API REST, versão 1. A documentação é gerada a partir do próprio código.
     path("api/v1/schema/", SpectacularAPIView.as_view(), name="api-schema"),
@@ -40,3 +43,7 @@ urlpatterns = [
     path("tutores/", include("tutores.urls")),
     path('saude/', include('saude.urls')),
 ]
+
+# Em desenvolvimento (DEBUG), o próprio Django entrega as fotos enviadas.
+# Em produção, quem entrega a pasta media/ é o servidor (ex.: PythonAnywhere, aba Web > Static files).
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

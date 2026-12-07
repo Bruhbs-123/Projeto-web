@@ -68,20 +68,22 @@ O problema que o projeto ataca é a dispersão de informações sobre animais pa
  
 | Funcionalidade | Descrição | Status |
 | --- | --- | --- |
-| Cadastro de animais | Criação, edição, exclusão e ficha do animal, com status (Disponível, Em processo, Adotado, Inativo) | Implementada |
-| Cadastro de tutores e abrigos | Registro de tutores e abrigos/protetores, com endereço preenchido via ViaCEP | Implementada |
+| Cadastro de animais | Criação, edição, exclusão e ficha do animal, com status (Disponível, Em processo, Adotado, Inativo). O abrigo envia a foto real do animal (JPG, PNG ou WEBP, até 5 MB) | Implementada |
+| Cadastro de tutores e abrigos | Registro de tutores e abrigos/protetores, com endereço preenchido via ViaCEP. O abrigo cadastra o adotante na hora da adoção (link "Cadastrar adotante" na tela de adoção) | Implementada |
 | Histórico de vacinas e consultas | Registro e consulta do histórico de saúde de cada animal, com validação de datas | Implementada |
-| Registro de adoções | Vincula animal e tutor; o animal passa automaticamente para "Adotado" | Implementada |
+| Pedido de adoção (UC06) | Na ficha de um animal disponível, o tutor clica em "Quero adotar" e envia uma mensagem; o animal fica "Em processo" (um pedido por vez, garantido no banco) e o abrigo é avisado por e-mail e por um contador no menu. O abrigo aprova (e registra a adoção) ou recusa; o tutor acompanha e pode cancelar em "Meus pedidos" | Implementada |
+| Registro de adoções | Vincula animal e tutor; o animal passa automaticamente para "Adotado". A lista é pública, mas tutor e observações só aparecem para abrigo e administrador | Implementada |
 | Busca de animais | Filtro por espécie, porte, idade, situação e região (CEP), na tela e na API | Implementada |
 | Relatório de adoções | Animais adotados no mês, com filtro de mês; imprimível (ou salvo em PDF) e exportável em CSV. Só abrigo e administrador (mostra nomes de tutores) | Implementada |
 | Relatório de vacinas pendentes | Calendário de vacinas a vencer e atrasadas | Implementada |
 | API REST própria | Endpoint público somente leitura (`GET /api/v1/animais/`), com filtros, paginação e documentação Swagger | Implementada |
-| Importação de dados de raça | Consumo da Dog API / Cat API ao cadastrar um animal | Implementada (exige chave gratuita) |
+| Importação de dados de raça | Consumo da Dog API / Cat API ao cadastrar um animal: lista de raças e uma foto da raça, usada só se o abrigo não enviar a foto real (aparece com o aviso "Foto ilustrativa da raça") | Implementada (exige chave gratuita) |
 | Login e perfis de acesso | Cadastro de conta com perfil Abrigo ou Tutor; cada perfil só altera o que lhe cabe | Implementada |
-| Privacidade por posse do animal | O abrigo só edita os próprios animais; vacinas e consultas só aparecem para quem cuida do animal (o abrigo antes da adoção, o tutor depois); a lista de tutores (dados pessoais) só aparece para abrigos, e cada tutor vê só o próprio cadastro | Implementada |
+| Privacidade por posse do animal | O abrigo só edita os próprios animais; vacinas e consultas só aparecem para quem cuida do animal (o abrigo antes da adoção, o tutor depois); a lista de tutores (dados pessoais) só aparece para abrigos, e cada tutor vê só o próprio cadastro; o abrigo só altera adotantes que ainda não têm conta (depois que a pessoa cria a conta, os dados são dela) | Implementada |
 | Mensagens de retorno | Aviso de sucesso depois de cadastrar, editar ou excluir, e de erro quando o formulário tem problema (framework de mensagens do Django) | Implementada |
 | Página de abrigos | Cards com foto, descrição, contato, quantos animais estão para adoção e já foram adotados, e botão "Ver animais" | Implementada |
 | Identidade visual | Paleta, tipografia Inter e logotipo aplicados em todas as telas, layout responsivo | Implementada |
+| Navegação | Menu curto por perfil, com o item da página atual destacado: visitante (Início, Abrigos), tutor (+ Meus pedidos, Saúde) e abrigo (+ Adoções, Saúde). "Início" é a página inicial com a busca de pets; Saúde e Adoções têm abas internas; a conta fica num menu com o nome da pessoa; no celular, o menu abre pelo botão ☰ | Implementada |
 
 *Atualize a coluna “Status” (Implementada / Em andamento / Planejada) conforme o desenvolvimento avança.*
  
@@ -122,6 +124,7 @@ O problema que o projeto ataca é a dispersão de informações sobre animais pa
 | Backend | Django | 6.1.1 |
 | API REST | Django REST Framework | 3.18.1 |
 | Documentação da API | drf-spectacular (OpenAPI 3, Swagger e Redoc) | 0.30.0 |
+| Imagens (fotos enviadas) | Pillow (exigido pelo `ImageField` do Django) | 13.0.0 |
 | Banco de dados | SQLite (desenvolvimento) | embutido no Python |
 | Frontend | Templates Django + HTML5, CSS3 e JavaScript (Fetch API) | — |
 | Testes | Django Test Runner (`unittest`) e `unittest.mock` | embutidos no Django e no Python |
@@ -256,9 +259,11 @@ python manage.py criar_demo   # abrigos, tutores, animais com foto, adoção, va
 python manage.py runserver
 ```
 
-Com `DEBUG` ligado, aparece no topo de todas as páginas uma barra **"Modo demonstração"** com os botões **Visitante**, **Abrigo** e **Tutor**: um clique troca de perfil, sem senha. As contas `demo_abrigo` e `demo_tutor` não têm senha (não entram pela tela de login) e a barra some em produção (`DJANGO_DEBUG=False`), a não ser que `DJANGO_DEMO=True`.
+Com `DEBUG` ligado, aparece no topo de todas as páginas uma barra **"Modo demonstração"** com os botões **Visitante**, **Abrigo** e **Tutor**: um clique troca de perfil, sem senha. Ao virar **Visitante** numa página que pede login (ex.: Adotantes), a pessoa vai para a página inicial em vez de cair na tela de login. A tela de login também mostra os botões **Abrigo** e **Tutor**, que entram e já levam para a página que a pessoa tentou abrir. As contas `demo_abrigo` e `demo_tutor` não têm senha (não entram pelo usuário e senha) e a barra some em produção (`DJANGO_DEBUG=False`), a não ser que `DJANGO_DEMO=True`.
 
 ### Implantação
+
+> **Fotos enviadas:** ficam na pasta `media/` (fora do Git). Em produção, o servidor precisa entregar essa pasta no endereço `/media/` (no PythonAnywhere: aba *Web* → *Static files*, URL `/media/` → pasta `media`). Em serviços com disco temporário, como o Render gratuito, as fotos se perdem a cada nova publicação.
  
 - **Ambiente:** [PREENCHER — ex.: Render, Railway]
 - **URL de produção:** [PREENCHER]
@@ -292,7 +297,7 @@ python manage.py test
 | Integração | Django Test Client | API própria, telas, permissões por perfil, regra de posse do animal e integração com banco de dados |
 | Manuais | Checklist em `docs/` | Fluxos principais: cadastro, busca, relatório, integração externa |
  
-**Cobertura atual:** 97 testes automatizados, todos passando (porcentagem de cobertura não medida).
+**Cobertura atual:** 133 testes automatizados, todos passando (porcentagem de cobertura não medida).
  
 ---
  

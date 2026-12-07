@@ -2,7 +2,8 @@ from contas.mensagens import MensagensMixin
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db.models import Count, Q
 from django.http import JsonResponse
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from .models import Abrigo, Tutor
@@ -35,15 +36,54 @@ class TutorListView(LoginRequiredMixin, TutoresVisiveisMixin, ListView):
     model = Tutor
 
 
+class TutoresEditaveisMixin:
+    """Quem pode alterar (ou excluir) um cadastro de tutor:
+
+    - administrador: todos;
+    - o próprio tutor: o seu;
+    - abrigo: só quem ainda não tem conta, ou seja, o adotante que o abrigo cadastrou
+      na hora da adoção. Depois que a pessoa cria a conta, os dados passam a ser dela.
+    """
+
+    def get_queryset(self):
+        usuario = self.request.user
+        if usuario.is_superuser:
+            return Tutor.objects.all()
+        if hasattr(usuario, "abrigo"):
+            return Tutor.objects.filter(usuario__isnull=True)
+        return Tutor.objects.filter(usuario=usuario)
+
+
 class TutorCreateView(PermissionRequiredMixin, MensagensMixin, CreateView):
+    """O abrigo cadastra o adotante na hora da adoção (ele ainda não tem conta no site)."""
+
     permission_required = "tutores.add_tutor"
     model = Tutor
     fields = CAMPOS_TUTOR
-    success_url = reverse_lazy("tutor-list")
-    success_message = 'Tutor "%(nome)s" cadastrado com sucesso!'
+    success_message = 'Adotante "%(nome)s" cadastrado com sucesso!'
+
+    def proximo(self):
+        """Para onde voltar depois de salvar (ex.: a tela de adoção), se for um endereço do próprio site."""
+        proximo = self.request.GET.get("next", "")
+        if url_has_allowed_host_and_scheme(proximo, allowed_hosts={self.request.get_host()}):
+            return proximo
+        return ""
+
+    def get_success_url(self):
+        proximo = self.proximo()
+        if proximo:
+            # Volta para a adoção já com o adotante novo escolhido.
+            separador = "&" if "?" in proximo else "?"
+            return f"{proximo}{separador}tutor={self.object.pk}"
+        return reverse("tutor-list")
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["proximo"] = self.proximo()
+        return contexto
 
 
-class TutorUpdateView(PermissionRequiredMixin, TutoresVisiveisMixin, MensagensMixin, UpdateView):
+class TutorUpdateView(PermissionRequiredMixin, TutoresEditaveisMixin, MensagensMixin, UpdateView):
     permission_required = "tutores.change_tutor"
     model = Tutor
     fields = CAMPOS_TUTOR
@@ -51,7 +91,7 @@ class TutorUpdateView(PermissionRequiredMixin, TutoresVisiveisMixin, MensagensMi
     success_message = 'Cadastro de "%(nome)s" atualizado com sucesso!'
 
 
-class TutorDeleteView(PermissionRequiredMixin, TutoresVisiveisMixin, MensagensMixin, DeleteView):
+class TutorDeleteView(PermissionRequiredMixin, TutoresEditaveisMixin, MensagensMixin, DeleteView):
     permission_required = "tutores.delete_tutor"
     model = Tutor
     success_url = reverse_lazy("tutor-list")

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Adocao, Animal
+from .models import Adocao, Animal, SolicitacaoAdocao
 
 
 @admin.register(Animal)
@@ -14,3 +14,9 @@ class AnimalAdmin(admin.ModelAdmin):
 class AdocaoAdmin(admin.ModelAdmin):
     list_display = ("animal", "tutor", "data")
     list_filter = ("data",)
+
+
+@admin.register(SolicitacaoAdocao)
+class SolicitacaoAdocaoAdmin(admin.ModelAdmin):
+    list_display = ("animal", "tutor", "status", "criada_em")
+    list_filter = ("status",)

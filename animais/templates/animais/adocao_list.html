@@ -1,26 +1,31 @@
 {% extends "base.html" %}
 {% block titulo %}Adoções{% endblock %}
 {% block conteudo %}
+{% include "_abas_adocoes.html" %}
 <div class="cabecalho-pagina">
     <h1>Adoções</h1>
     <div class="acoes">
-        {% if perms.animais.view_adocao %}<a class="botao leve" href="{% url 'animal-relatorio-adocoes' %}">Relatório do mês</a>{% endif %}
         {% if perms.animais.add_adocao %}<a class="botao" href="{% url 'adocao-create' %}">Registrar adoção</a>{% endif %}
     </div>
 </div>
 <div class="tabela-wrap">
 <table>
-    <tr><th>Data</th><th>Animal</th><th>Tutor (adotante)</th><th>Observações</th></tr>
+    {# Tutor e observações são dados pessoais: só abrigo e administrador veem. O visitante vê quem foi adotado e quando. #}
+    {% with ve_dados=perms.animais.view_adocao %}
+    <tr><th>Data</th><th>Animal</th>{% if ve_dados %}<th>Tutor (adotante)</th><th>Observações</th>{% endif %}</tr>
     {% for a in adocoes %}
         <tr>
             <td>{{ a.data|date:"d/m/Y" }}</td>
             <td><a href="{% url 'animal-detail' a.animal.pk %}">{{ a.animal.nome }}</a></td>
+            {% if ve_dados %}
             <td>{{ a.tutor }}</td>
             <td>{{ a.observacoes|default:"-" }}</td>
+            {% endif %}
         </tr>
     {% empty %}
-        <tr><td colspan="4">Nenhuma adoção registrada.</td></tr>
+        <tr><td colspan="{% if ve_dados %}4{% else %}2{% endif %}">Nenhuma adoção registrada.</td></tr>
     {% endfor %}
+    {% endwith %}
 </table>
 </div>
 {% endblock %}

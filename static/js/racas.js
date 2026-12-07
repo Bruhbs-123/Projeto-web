@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 if (resultado.dados.foto_url) {
                     campoFoto.value = resultado.dados.foto_url;
-                    mensagem.textContent = 'Raça e foto preenchidas.';
+                    mensagem.textContent = 'Raça e foto ilustrativa preenchidas. Se tiver, envie a foto real do animal no campo "Foto do animal".';
                 } else {
                     mensagem.textContent = resultado.dados.aviso;
                 }

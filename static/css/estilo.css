@@ -53,11 +53,47 @@ a { color: var(--laranja-queimado); }
     font-size: 1.25rem;
 }
 .marca img { height: 44px; width: 44px; object-fit: contain; }
-.menu { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
-.menu a { color: var(--marrom); text-decoration: none; font-weight: 500; }
-.menu a:hover { color: var(--laranja); }
-.menu form { display: inline; margin: 0; }
-.usuario { font-size: 0.9rem; color: var(--cinza); }
+/* ---------- Menu principal ---------- */
+.menu { display: flex; align-items: center; gap: 4px; flex: 1; margin-left: 32px; }
+.menu > a, .menu-direita > a:not(.botao) {
+    color: var(--marrom); text-decoration: none; font-weight: 500;
+    padding: 8px 12px; border-radius: 8px;
+}
+.menu > a:hover, .menu-direita > a:not(.botao):hover { background: var(--off-white); }
+/* Item da página atual: sublinhado laranja (o leitor de tela recebe aria-current="page") */
+.menu > a.ativo { color: var(--laranja); box-shadow: inset 0 -3px 0 var(--laranja); border-radius: 8px 8px 0 0; }
+.menu-direita { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.menu-botao { display: none; font-size: 1.4rem; line-height: 1; padding: 6px 12px; }
+
+/* Menu da conta (nome da pessoa ▾) */
+.menu-conta { position: relative; }
+.menu-conta summary {
+    list-style: none; cursor: pointer; padding: 8px 12px; border-radius: 8px;
+    color: var(--marrom); font-weight: 500;
+}
+.menu-conta summary::-webkit-details-marker { display: none; }
+.menu-conta summary::after { content: " ▾"; color: var(--cinza); }
+.menu-conta summary:hover, .menu-conta[open] summary, .menu-conta summary.ativo { background: var(--off-white); }
+.menu-conta .perfil { font-size: .8rem; color: var(--cinza); font-weight: 400; margin-left: 4px; }
+.menu-conta-opcoes {
+    position: absolute; right: 0; top: calc(100% + 6px); min-width: 190px; z-index: 10;
+    background: var(--branco); border: 1px solid var(--off-white); border-radius: var(--raio);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .08); padding: 6px; display: flex; flex-direction: column;
+}
+.menu-conta-opcoes a, .menu-conta-opcoes button.link {
+    display: block; text-align: left; padding: 8px 12px; border-radius: 6px;
+    color: var(--marrom); text-decoration: none; font: inherit; background: none; border: 0; cursor: pointer; width: 100%;
+}
+.menu-conta-opcoes a:hover, .menu-conta-opcoes button.link:hover { background: var(--off-white); }
+.menu-conta-opcoes form { margin: 0; border-top: 1px solid var(--off-white); padding-top: 4px; margin-top: 4px; }
+
+/* Abas internas de uma seção (ex.: Saúde -> Vacinas, Consultas, Doses pendentes) */
+.abas { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--off-white); margin-bottom: 20px; }
+.abas a { padding: 8px 14px; color: var(--cinza); text-decoration: none; font-weight: 500; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.abas a:hover { color: var(--marrom); }
+.abas a.ativo { color: var(--laranja); border-bottom-color: var(--laranja); }
+a.numero { color: inherit; text-decoration: none; }
+a.numero:hover strong { text-decoration: underline; }
 
 .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
 main.container { padding-top: 24px; padding-bottom: 48px; }
@@ -260,16 +296,41 @@ th { background: var(--off-white); color: var(--marrom); }
     .destaque, .ficha { grid-template-columns: 1fr; }
     .destaque { padding: 20px; }
     .destaque h1 { font-size: 1.5rem; }
-    .menu { gap: 4px 12px; font-size: 0.95rem; }
+    /* Celular: o menu vira uma lista que abre pelo botão ☰ */
+    .topo .container { flex-wrap: wrap; }
+    .menu-botao { display: block; }
+    .menu { display: none; flex-basis: 100%; flex-direction: column; align-items: stretch; margin: 8px 0 12px; }
+    .menu.aberto { display: flex; }
+    .menu > a.ativo { box-shadow: inset 3px 0 0 var(--laranja); border-radius: 0 8px 8px 0; }
+    .menu-direita { margin-left: 0; flex-direction: column; align-items: stretch; border-top: 1px solid var(--off-white); padding-top: 8px; }
+    .menu-conta-opcoes { position: static; box-shadow: none; }
 }
 
 /* Impressão (relatórios): só o conteúdo, sem menu, rodapé, botões e filtros */
 .so-impressao { display: none; }
 @media print {
-    .barra-demo, .topo, .rodape, .mensagens, .nao-imprimir { display: none !important; }
+    .barra-demo, .topo, .rodape, .mensagens, .nao-imprimir, .abas { display: none !important; }
     .so-impressao { display: block; color: #555; font-size: 0.85rem; }
     body { background: #fff; }
     main.container { max-width: none; padding: 0; }
     table { border: 1px solid #ccc; }
     th { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Foto do animal com aviso "Foto ilustrativa da raça" por cima (quando não é a foto real) */
+.foto-wrap { position: relative; }
+.aviso-foto {
+    position: absolute; left: 8px; bottom: 8px; right: 8px;
+    background: rgba(0, 0, 0, .65); color: #fff; font-size: .78rem;
+    padding: 3px 8px; border-radius: 6px; width: fit-content;
+}
+
+/* Pedidos de adoção (UC06) */
+.etiqueta.pendente { background: #FCEFC0; color: #7A5B00; }
+.etiqueta.aprovada { background: #DCE9D3; color: var(--verde); }
+.etiqueta.recusada, .etiqueta.cancelada { background: var(--off-white); color: var(--cinza); }
+.aviso-pedido { margin: 12px 0 0; }
+.contador {
+    display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px;
+    background: var(--vermelho); color: #fff; font-size: .75rem; text-align: center;
 }

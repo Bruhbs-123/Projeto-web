@@ -15,5 +15,20 @@
             <a href="{% url 'cadastro' %}">Ainda não tenho conta</a>
         </div>
     </form>
+    {% if DEMO_MODE %}
+    {# Modo demonstração: entra sem senha e já vai para a página que a pessoa queria abrir (next). #}
+    <hr>
+    <p class="subtitulo">Modo demonstração: entrar sem senha como</p>
+    <div class="acoes">
+        <form method="post" action="{% url 'entrar-demo' 'abrigo' %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+            <button type="submit" class="leve">Abrigo (Patas Felizes)</button>
+        </form>
+        <form method="post" action="{% url 'entrar-demo' 'tutor' %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+            <button type="submit" class="leve">Tutor (Ana Ribeiro)</button>
+        </form>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

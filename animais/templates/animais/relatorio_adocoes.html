@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Adoções do mês{% endblock %}
 {% block conteudo %}
+{% include "_abas_adocoes.html" %}
 <h1>Animais adotados em {{ mes|stringformat:"02d" }}/{{ ano }}</h1>
 
 <form method="get" class="acoes nao-imprimir">

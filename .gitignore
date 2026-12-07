@@ -7,3 +7,6 @@ __pycache__/
 # backups locais do banco
 *.backup
 staticfiles/
+
+# fotos enviadas pelos usuários
+media/

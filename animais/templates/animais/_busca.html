@@ -1,0 +1,70 @@
+{# Busca de pets: filtros, resultados e paginação. Usada na página inicial e em /animais/.
+   Os links usam request.path para continuar na mesma página em que a pessoa está. #}
+<div id="busca">
+{% if abrigo_filtrado %}
+<p class="aviso-filtro">Mostrando os animais de <strong>{{ abrigo_filtrado }}</strong>. <a href="{{ request.path }}#busca">Ver todos os abrigos</a></p>
+{% endif %}
+
+<form method="get" action="{{ request.path }}#busca" class="filtros cartao">
+    {% if abrigo_filtrado %}<input type="hidden" name="abrigo" value="{{ abrigo_filtrado.pk }}">{% endif %}
+    <div>
+        <label for="especie">Espécie</label>
+        <select name="especie" id="especie">
+            <option value="">Todas</option>
+            {% for valor, nome in especies %}
+                <option value="{{ valor }}" {% if filtros.especie == valor %}selected{% endif %}>{{ nome }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="porte">Porte</label>
+        <select name="porte" id="porte">
+            <option value="">Todos</option>
+            {% for valor, nome in portes %}
+                <option value="{{ valor }}" {% if filtros.porte == valor %}selected{% endif %}>{{ nome }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="idade_max">Idade máxima (anos)</label>
+        <input type="number" min="0" name="idade_max" id="idade_max" value="{{ filtros.idade_max }}">
+    </div>
+    <div>
+        <label for="cep">CEP (região)</label>
+        <input type="text" name="cep" id="cep" placeholder="70000-000" value="{{ filtros.cep }}">
+    </div>
+    <div>
+        <label for="status">Situação</label>
+        <select name="status" id="status">
+            {% for valor, nome in status_opcoes %}
+                <option value="{{ valor }}" {% if status_atual == valor %}selected{% endif %}>{{ nome }}</option>
+            {% endfor %}
+            <option value="todos" {% if status_atual == "todos" %}selected{% endif %}>Todas</option>
+        </select>
+    </div>
+    <div class="acoes" style="margin:0">
+        <button type="submit">Buscar</button>
+        <a class="botao leve" href="{{ request.path }}#busca">Limpar</a>
+    </div>
+</form>
+
+<p>{{ paginator.count }} animal{{ paginator.count|pluralize:"is" }} encontrado{{ paginator.count|pluralize }}.</p>
+
+{% if object_list %}
+    <div class="grade">
+        {% for animal in object_list %}
+            {% include "animais/_card.html" %}
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="vazio">Nenhum animal encontrado com esses filtros.</p>
+{% endif %}
+
+{% if is_paginated %}
+<nav class="paginacao">
+    {% if page_obj.has_previous %}<a class="botao leve pequeno" href="{% querystring page=page_obj.previous_page_number %}">Anterior</a>{% endif %}
+    <span>Página {{ page_obj.number }} de {{ paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="botao leve pequeno" href="{% querystring page=page_obj.next_page_number %}">Próxima</a>{% endif %}
+</nav>
+{% endif %}
+</div>

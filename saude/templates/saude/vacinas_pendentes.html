@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Vacinas pendentes{% endblock %}
 {% block conteudo %}
+{% include "_abas_saude.html" %}
 <h1>Calendário de vacinas pendentes</h1>
 
 {% regroup pendentes by proxima_dose|date:"m/Y" as meses %}

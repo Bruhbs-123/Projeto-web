@@ -186,6 +186,54 @@ class PrivacidadeTutoresTests(TestCase):
         self.assertContains(resposta, 'ana@exemplo.com')
         self.assertContains(resposta, 'bia@exemplo.com')
 
+    def test_abrigo_so_edita_quem_ainda_nao_tem_conta(self):
+        # Bia foi cadastrada pelo abrigo (sem conta); Ana já criou a conta dela.
+        self.client.force_login(self.conta_abrigo)
+        self.assertEqual(self.client.get(reverse('tutor-update', args=[self.bia.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse('tutor-update', args=[self.ana.pk])).status_code, 404)
+        resposta = self.client.post(reverse('tutor-update', args=[self.ana.pk]),
+                                    {'nome': 'Outra', 'email': 'outra@exemplo.com', 'telefone': '9'})
+        self.assertEqual(resposta.status_code, 404)
+        self.ana.refresh_from_db()
+        self.assertEqual(self.ana.email, 'ana@exemplo.com')
+
+        lista = self.client.get(reverse('tutor-list'))
+        self.assertContains(lista, reverse('tutor-update', args=[self.bia.pk]))
+        self.assertNotContains(lista, reverse('tutor-update', args=[self.ana.pk]))
+        self.assertContains(lista, 'Tem conta própria')
+
+    def test_tutor_continua_editando_o_proprio_cadastro(self):
+        self.client.force_login(self.conta_ana)
+        self.assertEqual(self.client.get(reverse('tutor-update', args=[self.ana.pk])).status_code, 200)
+
+
+class CadastrarAdotanteNaAdocaoTests(TestCase):
+    """O abrigo cadastra o adotante a partir da tela de adoção e volta para ela."""
+
+    def setUp(self):
+        from django.contrib.auth.models import Group, User
+        conta = User.objects.create_user(username='abrigo', password='x')
+        conta.groups.add(Group.objects.get(name='Abrigo'))
+        Abrigo.objects.create(nome='Patas', email='patas@exemplo.com', telefone='1', usuario=conta)
+        self.client.force_login(conta)
+        self.dados = {'nome': 'Carla', 'email': 'carla@exemplo.com', 'telefone': '61999990000'}
+
+    def test_tela_de_adocao_tem_link_para_cadastrar_adotante(self):
+        resposta = self.client.get(reverse('adocao-create') + '?animal=3')
+        self.assertContains(resposta, reverse('tutor-create') + '?next=/animais/adocoes/nova/%3Fanimal%3D3')
+
+    def test_volta_para_a_adocao_com_o_adotante_escolhido(self):
+        proximo = reverse('adocao-create') + '?animal=3'
+        resposta = self.client.post(reverse('tutor-create') + '?next=' + proximo.replace('?', '%3F').replace('=', '%3D'),
+                                    self.dados)
+        carla = Tutor.objects.get(email='carla@exemplo.com')
+        self.assertRedirects(resposta, f'{proximo}&tutor={carla.pk}', fetch_redirect_response=False)
+        self.assertEqual(self.client.get(f'{proximo}&tutor={carla.pk}').context['form'].initial['tutor'], str(carla.pk))
+
+    def test_endereco_de_volta_de_outro_site_e_ignorado(self):
+        resposta = self.client.post(reverse('tutor-create') + '?next=https://site-malicioso.com/', self.dados)
+        self.assertRedirects(resposta, reverse('tutor-list'))
+
 
 class PaginaAbrigosTests(TestCase):
     def test_mostra_foto_e_contagem_de_animais(self):

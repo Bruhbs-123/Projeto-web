@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titulo %}{% if e_abrigo %}Pedidos de adoção{% else %}Meus pedidos{% endif %}{% endblock %}
+{% block conteudo %}
+{% include "_abas_adocoes.html" %}
+<div class="cabecalho-pagina">
+    <div>
+        <h1>{% if e_abrigo %}Pedidos de adoção{% else %}Meus pedidos de adoção{% endif %}</h1>
+        <p class="subtitulo">{% if e_abrigo %}Pedidos feitos pelo site para os seus animais. Entre em contato com o adotante e depois aprove (e registre a adoção) ou recuse.
+            {% else %}O abrigo entra em contato pelo seu e-mail ou telefone. Enquanto o pedido está aguardando, você pode cancelar.{% endif %}</p>
+    </div>
+    {% if not e_abrigo %}<a class="botao" href="{% url 'animal-list' %}">Encontrar um pet</a>{% endif %}
+</div>
+<div class="tabela-wrap">
+<table>
+    <tr><th>Pedido em</th><th>Animal</th>
+        {% if e_abrigo %}<th>Adotante</th>{% else %}<th>Abrigo</th>{% endif %}
+        <th>Mensagem</th><th>Situação</th><th>Ações</th></tr>
+    {% for p in pedidos %}
+        <tr>
+            <td>{{ p.criada_em|date:"d/m/Y H:i" }}</td>
+            <td><a href="{% url 'animal-detail' p.animal.pk %}">{{ p.animal.nome }}</a></td>
+            {% if e_abrigo %}
+                <td>{{ p.tutor.nome }}<br><span class="helptext">{{ p.tutor.email }} · {{ p.tutor.telefone }}</span></td>
+            {% else %}
+                <td>{{ p.animal.abrigo|default:"-" }}{% if p.animal.abrigo %}<br><span class="helptext">{{ p.animal.abrigo.email }} · {{ p.animal.abrigo.telefone }}</span>{% endif %}</td>
+            {% endif %}
+            <td>{{ p.mensagem|default:"-"|linebreaksbr }}</td>
+            <td><span class="etiqueta {{ p.status }}">{{ p.get_status_display }}</span></td>
+            <td>
+                {% if p.status == "pendente" %}
+                    <div class="acoes">
+                    {% if e_abrigo %}
+                        <form method="post" action="{% url 'solicitacao-responder' p.pk 'aprovar' %}">{% csrf_token %}<button type="submit" class="pequeno">Aprovar</button></form>
+                        <form method="post" action="{% url 'solicitacao-responder' p.pk 'recusar' %}">{% csrf_token %}<button type="submit" class="leve pequeno">Recusar</button></form>
+                    {% else %}
+                        <form method="post" action="{% url 'solicitacao-responder' p.pk 'cancelar' %}">{% csrf_token %}<button type="submit" class="leve pequeno">Cancelar pedido</button></form>
+                    {% endif %}
+                    </div>
+                {% elif p.status == "aprovada" and e_abrigo and p.animal.status != "adotado" %}
+                    <a href="{% url 'adocao-create' %}?animal={{ p.animal.pk }}&amp;tutor={{ p.tutor.pk }}">Registrar adoção</a>
+                {% else %}-{% endif %}
+            </td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="6">{% if e_abrigo %}Nenhum pedido de adoção ainda.{% else %}Você ainda não pediu para adotar nenhum animal. Abra a ficha de um pet e clique em "Quero adotar".{% endif %}</td></tr>
+    {% endfor %}
+</table>
+</div>
+{% endblock %}

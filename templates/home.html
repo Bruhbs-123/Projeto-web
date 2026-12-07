@@ -2,17 +2,19 @@
 {% load static %}
 {% block titulo %}Início{% endblock %}
 {% block conteudo %}
+{# Página inicial = busca de pets ("Início" no menu). A mesma view da busca (AnimalListView), com outro template. #}
 <section class="destaque">
     <div>
         <h1>Adoção com informação. Cuidado com propósito.</h1>
         <p>O adote.anim reúne, num só lugar, animais esperando um lar e o acompanhamento da saúde de quem já foi adotado.</p>
         <div class="numeros">
             <div class="numero"><strong>{{ total_disponiveis }}</strong> disponíveis para adoção</div>
-            <div class="numero"><strong>{{ total_adotados }}</strong> já adotados</div>
+            <a class="numero" href="{% url 'adocao-list' %}"><strong>{{ total_adotados }}</strong> já adotados</a>
         </div>
         <div class="acoes">
-            <a class="botao" href="{% url 'animal-list' %}">Encontrar um pet</a>
-            {% if not user.is_authenticated %}
+            {% if perms.animais.add_animal %}
+                <a class="botao" href="{% url 'animal-create' %}">Cadastrar animal</a>
+            {% elif not user.is_authenticated %}
                 <a class="botao secundario" href="{% url 'cadastro' %}">Sou abrigo ou tutor</a>
             {% endif %}
         </div>
@@ -20,21 +22,13 @@
     <img src="{% static 'img/logo.png' %}" alt="">
 </section>
 
-<h2>Esperando um lar</h2>
-{% if destaques %}
-    <div class="grade">
-        {% for animal in destaques %}
-            {% include "animais/_card.html" %}
-        {% endfor %}
-    </div>
-{% else %}
-    <p class="vazio">Nenhum animal disponível no momento.</p>
-{% endif %}
+<h2>Encontre um pet</h2>
+{% include "animais/_busca.html" %}
 
 <h2>Como funciona</h2>
 <div class="grade">
-    <div class="cartao"><h3>Abrigos</h3><p>ONGs e protetores cadastram os animais. A raça e a foto são sugeridas automaticamente.</p></div>
-    <div class="cartao"><h3>Adotantes</h3><p>Qualquer pessoa busca por espécie, porte, idade e região, sem precisar de conta.</p></div>
+    <div class="cartao"><h3>Abrigos</h3><p>ONGs e protetores cadastram os animais com foto. A lista de raças vem de uma API externa.</p></div>
+    <div class="cartao"><h3>Adotantes</h3><p>Qualquer pessoa busca por espécie, porte, idade e região, sem precisar de conta, e clica em "Quero adotar" na ficha do pet.</p></div>
     <div class="cartao"><h3>Tutores</h3><p>Depois da adoção, o tutor registra vacinas e consultas e vê as doses pendentes.</p></div>
     <div class="cartao"><h3>Sites parceiros</h3><p>A lista de animais disponíveis também sai em JSON pela API pública <code>/api/v1/animais/</code> (<a href="{% url 'api-docs' %}">documentação</a>).</p></div>
 </div>

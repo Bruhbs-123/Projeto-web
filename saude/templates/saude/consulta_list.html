@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Consultas{% endblock %}
 {% block conteudo %}
+{% include "_abas_saude.html" %}
 <div class="cabecalho-pagina">
     <h1>Consultas dos meus animais</h1>
     {% if perms.saude.add_consulta %}<a class="botao" href="{% url 'saude:consulta_create' %}">Nova consulta</a>{% endif %}

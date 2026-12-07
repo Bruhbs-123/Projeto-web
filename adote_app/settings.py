@@ -39,6 +39,8 @@ CSRF_TRUSTED_ORIGINS = [
 # Em produção (DEBUG=False), cookies só trafegam por HTTPS.
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+# Código do formulário vencido (ex.: trocou de perfil em outra aba): aviso amigável em vez do 403 cru.
+CSRF_FAILURE_VIEW = 'contas.views.csrf_falhou'
 
 
 # Application definition
@@ -81,6 +83,8 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'contas.context_processors.demo',
+                'contas.context_processors.pedidos_pendentes',
+                'contas.context_processors.navegacao',
             ],
         },
     },
@@ -138,6 +142,10 @@ STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+# Arquivos enviados pelos usuários (fotos dos animais). Ficam fora do Git.
+MEDIA_URL = 'media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
 
 # Login
 LOGIN_URL = 'login'
@@ -148,11 +156,13 @@ LOGOUT_REDIRECT_URL = 'home'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
+# Em desenvolvimento, os e-mails (ex.: aviso de pedido de adoção ao abrigo) aparecem no terminal do runserver.
 MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'adote.anim <nao-responda@adote.anim>')
 
 
 # Chaves das APIs externas (nunca escrever a chave aqui)

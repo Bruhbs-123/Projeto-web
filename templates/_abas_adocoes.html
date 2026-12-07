@@ -1,0 +1,9 @@
+{# Abas internas da seção "Adoções" do abrigo. Para visitante e tutor, não aparecem. #}
+{% if user.abrigo or user.is_superuser %}
+<nav class="abas" aria-label="Adoções">
+    <a href="{% url 'solicitacao-list' %}" {% if ABA == 'solicitacao-list' %}class="ativo" aria-current="page"{% endif %}>Pedidos{% if PEDIDOS_PENDENTES %} <span class="contador">{{ PEDIDOS_PENDENTES }}</span>{% endif %}</a>
+    <a href="{% url 'adocao-list' %}" {% if ABA == 'adocao-list' %}class="ativo" aria-current="page"{% endif %}>Adoções registradas</a>
+    <a href="{% url 'tutor-list' %}" {% if ABA == 'tutor-list' %}class="ativo" aria-current="page"{% endif %}>Adotantes</a>
+    <a href="{% url 'animal-relatorio-adocoes' %}" {% if ABA == 'animal-relatorio-adocoes' %}class="ativo" aria-current="page"{% endif %}>Relatório do mês</a>
+</nav>
+{% endif %}

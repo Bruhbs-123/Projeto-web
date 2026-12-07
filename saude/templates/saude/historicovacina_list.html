@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block titulo %}Vacinas{% endblock %}
 {% block conteudo %}
+{% include "_abas_saude.html" %}
 <div class="cabecalho-pagina">
     <h1>Vacinas dos meus animais</h1>
     <div class="acoes">
-        <a class="botao leve" href="{% url 'saude:vacinas_pendentes' %}">Vacinas pendentes</a>
         {% if perms.saude.add_historicovacina %}<a class="botao" href="{% url 'saude:vacina_create' %}">Nova vacina</a>{% endif %}
     </div>
 </div>
