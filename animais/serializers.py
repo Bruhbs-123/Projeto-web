@@ -17,4 +17,17 @@ class AnimalSerializer(serializers.ModelSerializer):
         fields = [
             "id", "nome", "especie", "especie_nome", "raca", "idade",
             "porte", "porte_nome", "descricao", "cep", "foto", "foto_url", "foto_ilustrativa", "abrigo_nome",
+            "status",
         ]
+        read_only_fields = ["status"]
+
+    def validate_idade(self, valor):
+        if valor < 0 or valor > 40:
+            raise serializers.ValidationError("A idade deve estar entre 0 e 40 anos.")
+        return valor
+
+    def validate_cep(self, valor):
+        digitos = "".join(c for c in valor if c.isdigit())
+        if len(digitos) != 8:
+            raise serializers.ValidationError("O CEP deve ter 8 dígitos.")
+        return f"{digitos[:5]}-{digitos[5:]}"

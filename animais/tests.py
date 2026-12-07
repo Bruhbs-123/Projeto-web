@@ -223,9 +223,31 @@ class ApiAnimaisTests(TestCase):
         adotado = Animal.objects.get(nome='Adotado')
         self.assertEqual(self.client.get(f'/api/v1/animais/{adotado.pk}/').status_code, 404)
 
-    def test_api_e_somente_leitura(self):
+    def test_cadastrar_sem_token_retorna_401(self):
         resposta = self.client.post('/api/v1/animais/', {'nome': 'X'})
-        self.assertEqual(resposta.status_code, 405)
+        self.assertEqual(resposta.status_code, 401)
+
+    def test_token_e_cadastro_com_token(self):
+        from django.contrib.auth.models import User
+        User.objects.create_user('equipe', password='Senha!Forte123')
+        tokens = self.client.post('/api/v1/token/', {'username': 'equipe', 'password': 'Senha!Forte123'},
+                                  content_type='application/json')
+        self.assertEqual(tokens.status_code, 200)
+        cabecalho = {'HTTP_AUTHORIZATION': 'Bearer ' + tokens.json()['access']}
+        resposta = self.client.post('/api/v1/animais/', {
+            'nome': 'Luna', 'especie': 'gato', 'idade': 1, 'porte': 'P', 'cep': '70040010',
+        }, content_type='application/json', **cabecalho)
+        self.assertEqual(resposta.status_code, 201)
+        self.assertEqual(resposta.json()['cep'], '70040-010')
+        invalido = self.client.post('/api/v1/animais/', {
+            'nome': 'X', 'especie': 'gato', 'idade': -1, 'porte': 'P', 'cep': '123',
+        }, content_type='application/json', **cabecalho)
+        self.assertEqual(invalido.status_code, 400)
+
+    def test_senha_errada_no_token_retorna_401(self):
+        resposta = self.client.post('/api/v1/token/', {'username': 'x', 'password': 'y'},
+                                    content_type='application/json')
+        self.assertEqual(resposta.status_code, 401)
 
     def test_animal_sem_abrigo_vem_com_abrigo_nome_nulo(self):
         rex = Animal.objects.get(nome='Rex')
@@ -243,8 +265,8 @@ class DocumentacaoApiTests(TestCase):
         filtros = [p['name'] for p in schema['paths']['/api/v1/animais/']['get']['parameters']]
         for nome in ['especie', 'porte', 'idade_max', 'cep', 'abrigo', 'page']:
             self.assertIn(nome, filtros)
-        # a API é só de leitura: a documentação não pode oferecer POST, PUT ou DELETE
-        self.assertEqual(list(schema['paths']['/api/v1/animais/']), ['get'])
+        self.assertEqual(sorted(schema['paths']['/api/v1/animais/']), ['get', 'post'])
+        self.assertIn('/api/v1/token/', schema['paths'])
 
     def test_paginas_de_documentacao_abrem(self):
         self.assertEqual(self.client.get(reverse('api-docs')).status_code, 200)

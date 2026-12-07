@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -63,6 +64,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'rest_framework_simplejwt',
     'drf_spectacular',  # documentação da API (OpenAPI / Swagger)
     'animais',
     'tutores',
@@ -198,14 +200,27 @@ CAT_API_KEY = os.environ.get('CAT_API_KEY', '')
 
 # API REST (Django REST Framework) e sua documentação (drf-spectacular)
 REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+    ),
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+    'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'API adote.anim',
     'DESCRIPTION': (
-        'API pública e somente leitura com os animais disponíveis para adoção no adote.anim. '
-        'Não exige autenticação. Dados pessoais de tutores não são expostos.'
+        'API do adote.anim. Consultar os animais disponíveis é público. '
+        'Cadastrar, alterar e excluir exige token JWT: obtenha em POST /api/v1/token/ '
+        'e clique em Authorize. Dados pessoais de tutores não são expostos.'
     ),
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,

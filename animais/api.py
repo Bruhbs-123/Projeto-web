@@ -1,6 +1,8 @@
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiExample, OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import viewsets
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.pagination import PageNumberPagination
 
 from .filtros import filtrar_animais
@@ -32,11 +34,15 @@ FILTROS = [
 
 @extend_schema_view(
     list=extend_schema(
-        summary="Listar animais disponíveis",
+        summary="Listar animais disponíveis (público)",
         description="Lista os animais disponíveis para adoção, 10 por página. "
                     "Os filtros podem ser combinados; filtro com valor inválido é ignorado.",
         parameters=FILTROS,
     ),
+    create=extend_schema(summary="Cadastrar um animal (exige token)"),
+    update=extend_schema(summary="Alterar um animal (exige token)"),
+    partial_update=extend_schema(summary="Alterar parte de um animal (exige token)"),
+    destroy=extend_schema(summary="Excluir um animal (exige token)"),
     retrieve=extend_schema(
         summary="Detalhar um animal",
         description="Detalhes de um animal disponível para adoção.",
@@ -46,7 +52,7 @@ FILTROS = [
         },
     ),
 )
-class AnimalViewSet(viewsets.ReadOnlyModelViewSet):
+class AnimalViewSet(viewsets.ModelViewSet):
     """API pública: lista e detalha os animais disponíveis para adoção.
 
     Filtros opcionais na URL: ?especie=gato&porte=P&idade_max=3&cep=70000000&abrigo=1
@@ -54,7 +60,14 @@ class AnimalViewSet(viewsets.ReadOnlyModelViewSet):
 
     serializer_class = AnimalSerializer
     pagination_class = Paginacao
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
-        animais = Animal.objects.filter(status="disponivel").order_by("id")
-        return filtrar_animais(animais, self.request.query_params)
+        if self.request.user.is_authenticated:
+            animais = Animal.objects.all().order_by("id")
+        else:
+            animais = Animal.objects.filter(status="disponivel").order_by("id")
+        if self.action == "list":
+            return filtrar_animais(animais, self.request.query_params)
+        return animais
