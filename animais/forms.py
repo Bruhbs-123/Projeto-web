@@ -8,6 +8,11 @@ class AnimalForm(forms.ModelForm):
         model = Animal
         fields = ["nome", "especie", "raca", "idade", "porte", "descricao",
                   "cep", "foto_url", "abrigo", "status"]
+        help_texts = {
+            "foto_url": "Endereço da imagem (geralmente termina em .jpg ou .png). "
+                        "No navegador: clique com o botão direito na foto e escolha "
+                        "\"Copiar endereço da imagem\".",
+        }
 
 
 class AdocaoForm(forms.ModelForm):

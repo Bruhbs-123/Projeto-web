@@ -8,7 +8,12 @@
     {% endif %}
 </div>
 
+{% if abrigo_filtrado %}
+<p class="aviso-filtro">Mostrando os animais de <strong>{{ abrigo_filtrado }}</strong>. <a href="{% url 'animal-list' %}">Ver todos os abrigos</a></p>
+{% endif %}
+
 <form method="get" class="filtros cartao">
+    {% if abrigo_filtrado %}<input type="hidden" name="abrigo" value="{{ abrigo_filtrado.pk }}">{% endif %}
     <div>
         <label for="especie">Espécie</label>
         <select name="especie" id="especie">

@@ -1,23 +1,51 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titulo %}Abrigos{% endblock %}
 {% block conteudo %}
 <div class="cabecalho-pagina">
-    <h1>Abrigos e ONGs</h1>
+    <div>
+        <h1>Abrigos e ONGs</h1>
+        <p class="subtitulo">Conheça quem cuida dos animais até eles encontrarem um lar.</p>
+    </div>
     {% if perms.tutores.add_abrigo %}<a class="botao" href="{% url 'abrigo-create' %}">Novo abrigo</a>{% endif %}
 </div>
-<div class="grade">
+
+<div class="grade grade-abrigos">
     {% for a in object_list %}
-        <div class="cartao">
+    <article class="card-abrigo">
+        {% if a.foto_url %}
+            <img src="{{ a.foto_url }}" alt="Foto do {{ a.nome }}" loading="lazy" onerror="this.onerror=null;this.src='{% static 'img/sem-foto.svg' %}'">
+        {% else %}
+            <img src="{% static 'img/sem-foto.svg' %}" alt="" aria-hidden="true">
+        {% endif %}
+
+        <div class="corpo">
             <h3>{{ a.nome }}</h3>
-            <p>{% if a.responsavel %}Responsável: {{ a.responsavel }}<br>{% endif %}
-               {{ a.telefone }} · {{ a.email }}<br>
-               {{ a.endereco|default:"" }}</p>
-            <p>{{ a.animais.count }} animal{{ a.animais.count|pluralize:"is" }} cadastrado{{ a.animais.count|pluralize }}</p>
-            <div class="acoes">
-                {% if perms.tutores.change_abrigo %}<a class="botao leve pequeno" href="{% url 'abrigo-update' a.pk %}">Editar</a>{% endif %}
-                {% if perms.tutores.delete_abrigo %}<a class="botao leve pequeno" href="{% url 'abrigo-delete' a.pk %}">Excluir</a>{% endif %}
+            {% if a.endereco %}<p class="local">📍 {{ a.endereco }}</p>{% endif %}
+
+            <div class="numeros-abrigo">
+                <span><strong>{{ a.total_disponiveis }}</strong> para adoção</span>
+                <span><strong>{{ a.total_adotados }}</strong> adotado{{ a.total_adotados|pluralize }}</span>
             </div>
+
+            {% if a.descricao %}<p class="sobre">{{ a.descricao|truncatechars:140 }}</p>{% endif %}
+
+            <dl class="contato">
+                {% if a.responsavel %}<dt>Responsável</dt><dd>{{ a.responsavel }}</dd>{% endif %}
+                <dt>Telefone</dt><dd><a href="tel:{{ a.telefone }}">{{ a.telefone|default:"-" }}</a></dd>
+                <dt>E-mail</dt><dd><a href="mailto:{{ a.email }}">{{ a.email }}</a></dd>
+                {% if a.cep %}<dt>CEP</dt><dd>{{ a.cep }}</dd>{% endif %}
+            </dl>
         </div>
+
+        <div class="rodape-card">
+            <a class="botao pequeno" href="{% url 'animal-list' %}?abrigo={{ a.pk }}">Ver animais</a>
+            {% if user.is_superuser or a.usuario_id == user.pk %}
+                <a class="botao leve pequeno" href="{% url 'abrigo-update' a.pk %}">Editar</a>
+                <a class="botao leve pequeno" href="{% url 'abrigo-delete' a.pk %}">Excluir</a>
+            {% endif %}
+        </div>
+    </article>
     {% empty %}
         <p class="vazio">Nenhum abrigo cadastrado.</p>
     {% endfor %}

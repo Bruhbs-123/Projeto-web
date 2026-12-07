@@ -169,11 +169,15 @@ class ApiAnimaisTests(TestCase):
         self.assertEqual(resposta.status_code, 405)
 
 
-def usuario_com_perfil(perfil):
-    """Cria um usuário já dentro do grupo (perfil) Abrigo ou Tutor."""
+def usuario_com_perfil(perfil, nome=None):
+    """Cria um usuário já dentro do grupo (perfil) e ligado a um cadastro de Abrigo ou Tutor."""
     from django.contrib.auth.models import Group, User
-    usuario = User.objects.create_user(username=f'user_{perfil}', password='senha-teste-123')
+    from tutores.models import Abrigo
+    nome = nome or perfil
+    usuario = User.objects.create_user(username=f'user_{nome}', password='senha-teste-123')
     usuario.groups.add(Group.objects.get(name=perfil))
+    modelo = Abrigo if perfil == 'Abrigo' else Tutor
+    modelo.objects.create(nome=nome, email=f'{nome}@exemplo.com', telefone='1', usuario=usuario)
     return usuario
 
 
@@ -251,18 +255,34 @@ class PermissoesAnimaisTests(TestCase):
         self.assertEqual(self.client.get(reverse('animal-create')).status_code, 403)
 
     def test_perfil_abrigo_cadastra_animal(self):
-        self.client.force_login(usuario_com_perfil('Abrigo'))
+        usuario = usuario_com_perfil('Abrigo')
+        self.client.force_login(usuario)
         resposta = self.client.post(reverse('animal-create'), {
             'nome': 'Bolt', 'especie': 'cachorro', 'idade': 2, 'porte': 'M',
             'cep': '70000000', 'status': 'disponivel',
         })
         self.assertRedirects(resposta, reverse('animal-list'))
-        self.assertTrue(Animal.objects.filter(nome='Bolt').exists())
+        # O animal fica automaticamente no abrigo de quem cadastrou.
+        self.assertEqual(Animal.objects.get(nome='Bolt').abrigo, usuario.abrigo)
+
+    def test_abrigo_nao_edita_animal_de_outro_abrigo(self):
+        dono = usuario_com_perfil('Abrigo', 'Patas')
+        animal = criar_animal()
+        animal.abrigo = dono.abrigo
+        animal.save()
+        self.client.force_login(usuario_com_perfil('Abrigo', 'Miados'))
+        self.assertEqual(self.client.get(reverse('animal-update', args=[animal.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('animal-delete', args=[animal.pk])).status_code, 404)
+        self.client.force_login(dono)
+        self.assertEqual(self.client.get(reverse('animal-update', args=[animal.pk])).status_code, 200)
 
     def test_perfil_abrigo_registra_adocao(self):
         tutor = Tutor.objects.create(nome='Ana', email='ana@exemplo.com', telefone='1')
+        usuario = usuario_com_perfil('Abrigo')
         animal = criar_animal()
-        self.client.force_login(usuario_com_perfil('Abrigo'))
+        animal.abrigo = usuario.abrigo
+        animal.save()
+        self.client.force_login(usuario)
         resposta = self.client.post(reverse('adocao-create'), {
             'animal': animal.pk, 'tutor': tutor.pk, 'data': date.today().isoformat(),
         })

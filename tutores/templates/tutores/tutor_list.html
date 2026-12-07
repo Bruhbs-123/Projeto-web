@@ -2,15 +2,19 @@
 {% block titulo %}Tutores{% endblock %}
 {% block conteudo %}
 <div class="cabecalho-pagina">
-    <h1>Tutores</h1>
-    {% if perms.tutores.add_tutor %}<a class="botao" href="{% url 'tutor-create' %}">Novo tutor</a>{% endif %}
+    <div>
+        <h1>{% if user.abrigo or user.is_superuser %}Tutores{% else %}Meu cadastro{% endif %}</h1>
+        <p class="subtitulo">Dados pessoais: só abrigos veem a lista completa; cada tutor vê apenas o próprio cadastro.</p>
+    </div>
+    {% if user.abrigo or user.is_superuser %}<a class="botao" href="{% url 'tutor-create' %}">Novo tutor</a>{% endif %}
 </div>
 <div class="tabela-wrap">
 <table>
-    <tr><th>Nome</th><th>Endereço</th><th>Ações</th></tr>
+    <tr><th>Nome</th><th>Contato</th><th>Endereço</th><th>Ações</th></tr>
     {% for t in object_list %}
         <tr>
             <td>{{ t.nome }}</td>
+            <td>{{ t.email }}<br>{{ t.telefone }}</td>
             <td>{{ t.endereco|default:"-" }}</td>
             <td>
                 {% if perms.tutores.change_tutor %}<a href="{% url 'tutor-update' t.pk %}">Editar</a>{% endif %}
@@ -18,7 +22,7 @@
             </td>
         </tr>
     {% empty %}
-        <tr><td colspan="3">Nenhum tutor cadastrado.</td></tr>
+        <tr><td colspan="4">Nenhum tutor cadastrado.</td></tr>
     {% endfor %}
 </table>
 </div>

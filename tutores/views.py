@@ -1,4 +1,5 @@
-from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
@@ -7,27 +8,47 @@ from .models import Abrigo, Tutor
 from .services import ViaCEPError, buscar_endereco
 
 
+# O campo "usuario" (conta de login) fica de fora: ele é ligado no cadastro da conta.
+CAMPOS_TUTOR = ["nome", "email", "telefone", "cep", "endereco"]
+CAMPOS_ABRIGO = ["nome", "responsavel", "email", "telefone", "cep", "endereco", "foto_url", "descricao"]
+
+
 # ---------- Tutores ----------
 
-class TutorListView(ListView):
+class TutoresVisiveisMixin:
+    """Dados de tutores (e-mail, telefone, endereço) são pessoais (LGPD).
+
+    - Abrigo e administrador veem todos (precisam escolher o adotante).
+    - O tutor vê e edita só o próprio cadastro.
+    - Visitante não vê nada (vai para o login).
+    """
+
+    def get_queryset(self):
+        usuario = self.request.user
+        if usuario.is_superuser or hasattr(usuario, "abrigo"):
+            return Tutor.objects.order_by("nome")
+        return Tutor.objects.filter(usuario=usuario)
+
+
+class TutorListView(LoginRequiredMixin, TutoresVisiveisMixin, ListView):
     model = Tutor
 
 
 class TutorCreateView(PermissionRequiredMixin, CreateView):
     permission_required = "tutores.add_tutor"
     model = Tutor
-    fields = "__all__"
+    fields = CAMPOS_TUTOR
     success_url = reverse_lazy("tutor-list")
 
 
-class TutorUpdateView(PermissionRequiredMixin, UpdateView):
+class TutorUpdateView(PermissionRequiredMixin, TutoresVisiveisMixin, UpdateView):
     permission_required = "tutores.change_tutor"
     model = Tutor
-    fields = "__all__"
+    fields = CAMPOS_TUTOR
     success_url = reverse_lazy("tutor-list")
 
 
-class TutorDeleteView(PermissionRequiredMixin, DeleteView):
+class TutorDeleteView(PermissionRequiredMixin, TutoresVisiveisMixin, DeleteView):
     permission_required = "tutores.delete_tutor"
     model = Tutor
     success_url = reverse_lazy("tutor-list")
@@ -38,22 +59,44 @@ class TutorDeleteView(PermissionRequiredMixin, DeleteView):
 class AbrigoListView(ListView):
     model = Abrigo
 
+    def get_queryset(self):
+        # Conta os animais de cada abrigo direto no banco (uma consulta só).
+        return Abrigo.objects.annotate(
+            total_disponiveis=Count("animais", filter=Q(animais__status="disponivel")),
+            total_adotados=Count("animais", filter=Q(animais__status="adotado")),
+        ).order_by("nome")
+
 
 class AbrigoCreateView(PermissionRequiredMixin, CreateView):
     permission_required = "tutores.add_abrigo"
     model = Abrigo
-    fields = "__all__"
+    fields = CAMPOS_ABRIGO
     success_url = reverse_lazy("abrigo-list")
 
+    def form_valid(self, form):
+        # Conta de abrigo ainda sem cadastro: o abrigo criado passa a ser dela.
+        if not hasattr(self.request.user, "abrigo"):
+            form.instance.usuario = self.request.user
+        return super().form_valid(form)
 
-class AbrigoUpdateView(PermissionRequiredMixin, UpdateView):
+
+class SoMeuAbrigoMixin:
+    """Cada abrigo só edita/exclui o próprio cadastro (o admin edita todos)."""
+
+    def get_queryset(self):
+        if self.request.user.is_superuser:
+            return Abrigo.objects.all()
+        return Abrigo.objects.filter(usuario=self.request.user)
+
+
+class AbrigoUpdateView(PermissionRequiredMixin, SoMeuAbrigoMixin, UpdateView):
     permission_required = "tutores.change_abrigo"
     model = Abrigo
-    fields = "__all__"
+    fields = CAMPOS_ABRIGO
     success_url = reverse_lazy("abrigo-list")
 
 
-class AbrigoDeleteView(PermissionRequiredMixin, DeleteView):
+class AbrigoDeleteView(PermissionRequiredMixin, SoMeuAbrigoMixin, DeleteView):
     permission_required = "tutores.delete_abrigo"
     model = Abrigo
     success_url = reverse_lazy("abrigo-list")

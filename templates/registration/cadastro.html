@@ -3,7 +3,7 @@
 {% block conteudo %}
 <div class="cartao" style="max-width: 560px; margin: 0 auto;">
     <h1>Criar conta</h1>
-    <p>Escolha o perfil: abrigos cadastram animais e registram adoções; tutores cuidam das vacinas e consultas.</p>
+    <p>Escolha o perfil: abrigos cadastram animais, registram adoções e cuidam da saúde dos animais que ainda estão com eles; depois da adoção, quem cuida das vacinas e consultas é o tutor.</p>
     <form method="post" novalidate>
         {% csrf_token %}
         {{ form.non_field_errors }}

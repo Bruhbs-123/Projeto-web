@@ -1,8 +1,13 @@
-from django.contrib.auth import login
+from django.conf import settings
+from django.contrib.auth import login, logout
+from django.http import Http404
 from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from animais.models import Animal
 
+from .demo import CONTAS_DEMO, obter_usuario_demo
 from .forms import CadastroForm
 
 
@@ -25,3 +30,23 @@ def cadastro(request):
     else:
         form = CadastroForm()
     return render(request, 'registration/cadastro.html', {'form': form})
+
+
+@require_POST
+def entrar_demo(request, perfil):
+    """Modo demonstração: troca de perfil com um clique, sem senha."""
+    if not settings.DEMO_MODE:
+        raise Http404()
+
+    if perfil == 'visitante':
+        logout(request)
+    elif perfil in CONTAS_DEMO:
+        login(request, obter_usuario_demo(perfil), backend='django.contrib.auth.backends.ModelBackend')
+    else:
+        raise Http404()
+
+    # Volta para a página onde a pessoa estava (só se for deste mesmo site).
+    voltar = request.POST.get('next', '')
+    if not url_has_allowed_host_and_scheme(voltar, allowed_hosts={request.get_host()}):
+        voltar = 'home'
+    return redirect(voltar)

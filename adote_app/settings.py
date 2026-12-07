@@ -26,6 +26,10 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-chave-apenas-p
 
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True') == 'True'
 
+# Modo demonstração: botões para trocar de perfil sem senha (apresentação).
+# Liga junto com o DEBUG; em produção fica desligado, a não ser que DJANGO_DEMO=True.
+DEMO_MODE = os.environ.get('DJANGO_DEMO', str(DEBUG)) == 'True'
+
 ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
 CSRF_TRUSTED_ORIGINS = [
@@ -75,6 +79,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'contas.context_processors.demo',
             ],
         },
     },

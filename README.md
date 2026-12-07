@@ -78,6 +78,8 @@ O problema que o projeto ataca é a dispersão de informações sobre animais pa
 | API REST própria | Endpoint público somente leitura (`GET /api/animais/`), com filtros e paginação | Implementada |
 | Importação de dados de raça | Consumo da Dog API / Cat API ao cadastrar um animal | Implementada (exige chave gratuita) |
 | Login e perfis de acesso | Cadastro de conta com perfil Abrigo ou Tutor; cada perfil só altera o que lhe cabe | Implementada |
+| Privacidade por posse do animal | O abrigo só edita os próprios animais; vacinas e consultas só aparecem para quem cuida do animal (o abrigo antes da adoção, o tutor depois); a lista de tutores (dados pessoais) só aparece para abrigos, e cada tutor vê só o próprio cadastro | Implementada |
+| Página de abrigos | Cards com foto, descrição, contato, quantos animais estão para adoção e já foram adotados, e botão "Ver animais" | Implementada |
 | Identidade visual | Paleta, tipografia Inter e logotipo aplicados em todas as telas, layout responsivo | Implementada |
 
 *Atualize a coluna “Status” (Implementada / Em andamento / Planejada) conforme o desenvolvimento avança.*
@@ -150,7 +152,7 @@ A solução segue uma arquitetura em camadas típica de aplicações Django: apr
 | `GET` | `/api/animais/` | Lista os animais disponíveis para adoção (10 por página) |
 | `GET` | `/api/animais/{id}/` | Detalhes de um animal disponível |
 
-A API é **somente leitura**: cadastro, edição e exclusão são feitos pelas telas do sistema, com login. Filtros opcionais: `?especie=gato`, `?porte=P`, `?idade_max=3`, `?cep=70000000` (mesma região pelos 5 primeiros dígitos). Os filtros podem ser combinados. O tutor não é exposto na API, para proteger dados pessoais.
+A API é **somente leitura**: cadastro, edição e exclusão são feitos pelas telas do sistema, com login. Filtros opcionais: `?especie=gato`, `?porte=P`, `?idade_max=3`, `?cep=70000000` (mesma região pelos 5 primeiros dígitos), `?abrigo=1` (animais de um abrigo). Os filtros podem ser combinados. O tutor não é exposto na API, para proteger dados pessoais.
 
 Documentação navegável da API: abrir `http://localhost:8000/api/` no navegador (página gerada pelo Django REST Framework).
  
@@ -238,6 +240,15 @@ python manage.py runserver
  
 **Acesso local:** http://localhost:8000 · Para cadastrar animais ou vacinas, crie uma conta em "Criar conta" escolhendo o perfil Abrigo ou Tutor.
  
+### Modo demonstração (apresentação)
+
+```bash
+python manage.py criar_demo   # abrigos, tutores, animais com foto, adoção, vacinas e consulta de exemplo
+python manage.py runserver
+```
+
+Com `DEBUG` ligado, aparece no topo de todas as páginas uma barra **"Modo demonstração"** com os botões **Visitante**, **Abrigo** e **Tutor**: um clique troca de perfil, sem senha. As contas `demo_abrigo` e `demo_tutor` não têm senha (não entram pela tela de login) e a barra some em produção (`DJANGO_DEBUG=False`), a não ser que `DJANGO_DEMO=True`.
+
 ### Implantação
  
 - **Ambiente:** [PREENCHER — ex.: Render, Railway]
@@ -252,6 +263,7 @@ python manage.py runserver
 | `DJANGO_SECRET_KEY` | Em produção | Chave de segurança do Django (há um valor só para desenvolvimento) | `[gerar localmente]` |
 | `DJANGO_DEBUG` | Em produção | `True` em desenvolvimento, `False` em produção | `False` |
 | `DJANGO_ALLOWED_HOSTS` | Em produção | Hosts autorizados, separados por vírgula | `adoteanim.exemplo.com` |
+| `DJANGO_DEMO` | Não | Liga a barra do modo demonstração (padrão: igual ao `DJANGO_DEBUG`) | `False` |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | Em produção com HTTPS | Origens confiáveis para formulários | `https://adoteanim.exemplo.com` |
 | `DOG_API_KEY` / `CAT_API_KEY` | Para listar raças | Chave gratuita da Dog API / Cat API | `[gerar na plataforma da API]` |
 
@@ -268,10 +280,10 @@ python manage.py test
 | Tipo | Ferramenta | O que verifica |
 | --- | --- | --- |
 | Unitários | Django Test Runner (`unittest`) e `unittest.mock` | Regras de negócio isoladas (ex.: cálculo de vacinas pendentes) |
-| Integração | Django Test Client | API própria, telas, permissões por perfil e integração com banco de dados |
+| Integração | Django Test Client | API própria, telas, permissões por perfil, regra de posse do animal e integração com banco de dados |
 | Manuais | Checklist em `docs/` | Fluxos principais: cadastro, busca, relatório, integração externa |
  
-**Cobertura atual:** 67 testes automatizados, todos passando (porcentagem de cobertura não medida).
+**Cobertura atual:** 86 testes automatizados, todos passando (porcentagem de cobertura não medida).
  
 ---
  

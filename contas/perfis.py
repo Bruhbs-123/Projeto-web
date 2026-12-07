@@ -1,9 +1,12 @@
 """Perfis de acesso do sistema.
 
 Cada perfil é um Grupo do Django com uma lista de permissões.
-- Abrigo: cuida dos animais, dos abrigos e registra adoções.
-- Tutor: cuida da saúde dos animais (vacinas e consultas).
-Visitantes sem login só podem ver as listas, os relatórios e a API.
+- Abrigo: cuida dos animais, dos abrigos, registra adoções e cuida da saúde
+  dos animais que ainda estão com ele.
+- Tutor: cuida da saúde do animal que adotou (vacinas e consultas).
+Os grupos dizem O QUE cada perfil pode fazer; DE QUAIS animais é decidido em
+contas/acesso.py (cada um só mexe nos animais que estão sob seus cuidados).
+Visitantes sem login só veem a busca de animais, os relatórios e a API.
 O administrador (superusuário) pode tudo.
 """
 from django.contrib.auth.management import create_permissions
@@ -15,6 +18,8 @@ PERFIS = {
         'animais.add_adocao',
         'tutores.add_abrigo', 'tutores.change_abrigo', 'tutores.delete_abrigo',
         'tutores.add_tutor', 'tutores.change_tutor',
+        'saude.add_historicovacina', 'saude.change_historicovacina', 'saude.delete_historicovacina',
+        'saude.add_consulta', 'saude.change_consulta', 'saude.delete_consulta',
     ],
     'Tutor': [
         'tutores.add_tutor', 'tutores.change_tutor',

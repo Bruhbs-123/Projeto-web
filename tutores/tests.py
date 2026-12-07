@@ -4,7 +4,7 @@ import requests
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Abrigo
+from .models import Abrigo, Tutor
 from .services import ViaCEPError, buscar_endereco
 
 DADOS_SE = {
@@ -152,3 +152,58 @@ class AbrigoTests(TestCase):
     def test_perfil_tutor_nao_cadastra_abrigo(self):
         self.entrar_como('Tutor')
         self.assertEqual(self.client.get(reverse('abrigo-create')).status_code, 403)
+
+
+class PrivacidadeTutoresTests(TestCase):
+    """Dados de tutores são pessoais: só abrigos veem a lista completa."""
+
+    def setUp(self):
+        from django.contrib.auth.models import Group, User
+        self.ana = Tutor.objects.create(nome='Ana', email='ana@exemplo.com', telefone='1')
+        self.bia = Tutor.objects.create(nome='Bia', email='bia@exemplo.com', telefone='2')
+        self.conta_ana = User.objects.create_user(username='ana', password='x')
+        self.conta_ana.groups.add(Group.objects.get(name='Tutor'))
+        self.ana.usuario = self.conta_ana
+        self.ana.save()
+        self.conta_abrigo = User.objects.create_user(username='abrigo', password='x')
+        self.conta_abrigo.groups.add(Group.objects.get(name='Abrigo'))
+        Abrigo.objects.create(nome='Patas', email='patas@exemplo.com', telefone='1', usuario=self.conta_abrigo)
+
+    def test_visitante_vai_para_o_login(self):
+        resposta = self.client.get(reverse('tutor-list'))
+        self.assertRedirects(resposta, reverse('login') + '?next=' + reverse('tutor-list'))
+
+    def test_tutor_ve_so_o_proprio_cadastro(self):
+        self.client.force_login(self.conta_ana)
+        resposta = self.client.get(reverse('tutor-list'))
+        self.assertContains(resposta, 'ana@exemplo.com')
+        self.assertNotContains(resposta, 'bia@exemplo.com')
+        self.assertEqual(self.client.get(reverse('tutor-update', args=[self.bia.pk])).status_code, 404)
+
+    def test_abrigo_ve_todos(self):
+        self.client.force_login(self.conta_abrigo)
+        resposta = self.client.get(reverse('tutor-list'))
+        self.assertContains(resposta, 'ana@exemplo.com')
+        self.assertContains(resposta, 'bia@exemplo.com')
+
+
+class PaginaAbrigosTests(TestCase):
+    def test_mostra_foto_e_contagem_de_animais(self):
+        from animais.models import Animal
+        abrigo = Abrigo.objects.create(nome='Patas', email='patas@exemplo.com', telefone='1',
+                                       foto_url='https://exemplo.com/patas.jpg')
+        for status in ['disponivel', 'disponivel', 'adotado']:
+            Animal.objects.create(nome='X', especie='gato', idade=1, porte='P', cep='1', abrigo=abrigo, status=status)
+        resposta = self.client.get(reverse('abrigo-list'))
+        self.assertContains(resposta, 'https://exemplo.com/patas.jpg')
+        self.assertContains(resposta, '<strong>2</strong> para adoção', html=True)
+        self.assertContains(resposta, f'?abrigo={abrigo.pk}')
+
+    def test_busca_filtra_por_abrigo(self):
+        from animais.models import Animal
+        patas = Abrigo.objects.create(nome='Patas', email='patas@exemplo.com', telefone='1')
+        Animal.objects.create(nome='DoPatas', especie='gato', idade=1, porte='P', cep='1', abrigo=patas)
+        Animal.objects.create(nome='DeOutro', especie='gato', idade=1, porte='P', cep='1')
+        resposta = self.client.get(reverse('animal-list') + f'?abrigo={patas.pk}')
+        self.assertEqual([a.nome for a in resposta.context['object_list']], ['DoPatas'])
+        self.assertContains(resposta, 'Mostrando os animais de')

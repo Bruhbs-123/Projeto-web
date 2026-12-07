@@ -6,9 +6,13 @@ from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
+from contas.acesso import abrigo_do_usuario, animais_do_abrigo, cuida_do_animal
+
 from . import services
 from .filtros import filtrar_animais
 from .forms import AdocaoForm, AnimalForm
+from tutores.models import Abrigo
+
 from .models import Adocao, Animal
 
 
@@ -32,30 +36,57 @@ class AnimalListView(ListView):
         contexto["especies"] = Animal.ESPECIE_CHOICES
         contexto["portes"] = Animal.PORTE_CHOICES
         contexto["status_opcoes"] = Animal.STATUS_CHOICES
+        abrigo_id = self.request.GET.get("abrigo", "")
+        contexto["abrigo_filtrado"] = Abrigo.objects.filter(pk=abrigo_id).first() if abrigo_id.isdigit() else None
         return contexto
 
 
 class AnimalDetailView(DetailView):
-    """Ficha do animal, com histórico de vacinas e consultas."""
+    """Ficha do animal. A saúde só aparece para quem cuida dele."""
 
     model = Animal
 
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        usuario = self.request.user
+        contexto["cuida_do_animal"] = cuida_do_animal(usuario, self.object)
+        contexto["e_dono"] = animais_do_abrigo(usuario).filter(pk=self.object.pk).exists()
+        return contexto
 
-class AnimalCreateView(PermissionRequiredMixin, CreateView):
+
+class AbrigoDonoMixin:
+    """O abrigo só edita/exclui os próprios animais e não escolhe o abrigo no formulário."""
+
+    def get_queryset(self):
+        return animais_do_abrigo(self.request.user)
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if not self.request.user.is_superuser:
+            form.fields.pop("abrigo", None)  # o abrigo é sempre o da conta
+        return form
+
+
+class AnimalCreateView(PermissionRequiredMixin, AbrigoDonoMixin, CreateView):
     permission_required = "animais.add_animal"
     model = Animal
     form_class = AnimalForm
     success_url = reverse_lazy("animal-list")
 
+    def form_valid(self, form):
+        if not self.request.user.is_superuser:
+            form.instance.abrigo = abrigo_do_usuario(self.request.user)
+        return super().form_valid(form)
 
-class AnimalUpdateView(PermissionRequiredMixin, UpdateView):
+
+class AnimalUpdateView(PermissionRequiredMixin, AbrigoDonoMixin, UpdateView):
     permission_required = "animais.change_animal"
     model = Animal
     form_class = AnimalForm
     success_url = reverse_lazy("animal-list")
 
 
-class AnimalDeleteView(PermissionRequiredMixin, DeleteView):
+class AnimalDeleteView(PermissionRequiredMixin, AbrigoDonoMixin, DeleteView):
     permission_required = "animais.delete_animal"
     model = Animal
     success_url = reverse_lazy("animal-list")
@@ -78,6 +109,13 @@ class AdocaoCreateView(PermissionRequiredMixin, CreateView):
     def get_initial(self):
         # Vindo da ficha do animal (?animal=3), o animal já aparece escolhido.
         return {"animal": self.request.GET.get("animal")}
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        # O abrigo só registra a adoção dos próprios animais.
+        form.fields["animal"].queryset = form.fields["animal"].queryset.filter(
+            pk__in=animais_do_abrigo(self.request.user))
+        return form
 
 
 def racas(request, especie):

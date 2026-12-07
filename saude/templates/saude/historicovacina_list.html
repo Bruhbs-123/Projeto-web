@@ -2,7 +2,7 @@
 {% block titulo %}Vacinas{% endblock %}
 {% block conteudo %}
 <div class="cabecalho-pagina">
-    <h1>Histórico de vacinas</h1>
+    <h1>Vacinas dos meus animais</h1>
     <div class="acoes">
         <a class="botao leve" href="{% url 'saude:vacinas_pendentes' %}">Vacinas pendentes</a>
         {% if perms.saude.add_historicovacina %}<a class="botao" href="{% url 'saude:vacina_create' %}">Nova vacina</a>{% endif %}
@@ -23,7 +23,7 @@
         </td>
     </tr>
     {% empty %}
-    <tr><td colspan="5">Nenhuma vacina cadastrada.</td></tr>
+    <tr><td colspan="5">Nenhuma vacina dos animais sob seus cuidados.</td></tr>
     {% endfor %}
 </table>
 </div>

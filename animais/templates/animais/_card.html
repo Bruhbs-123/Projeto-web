@@ -1,7 +1,8 @@
+{% load static %}
 {# Card de um animal. Usado na página inicial e na busca. Espera a variável "animal". #}
 <article class="card-animal">
     {% if animal.foto_url %}
-        <img src="{{ animal.foto_url }}" alt="Foto de {{ animal.nome }}" loading="lazy">
+        <img src="{{ animal.foto_url }}" alt="Foto de {{ animal.nome }}" loading="lazy" onerror="this.onerror=null;this.src='{% static 'img/sem-foto.svg' %}'">
     {% else %}
         <div class="sem-foto" aria-hidden="true">🐾</div>
     {% endif %}

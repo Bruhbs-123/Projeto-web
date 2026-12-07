@@ -11,6 +11,26 @@
     <link rel="icon" href="{% static 'img/logo.png' %}">
 </head>
 <body>
+    {% if DEMO_MODE %}
+    {# Barra do modo demonstração: troca de perfil com um clique (só aparece com DEMO_MODE ligado). #}
+    <div class="barra-demo">
+        <div class="container">
+            <span>Modo demonstração · ver o sistema como:</span>
+            <form method="post" action="{% url 'entrar-demo' 'visitante' %}">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="{% if not user.is_authenticated %}ativo{% endif %}">Visitante</button>
+            </form>
+            <form method="post" action="{% url 'entrar-demo' 'abrigo' %}">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="{% if user.username == 'demo_abrigo' %}ativo{% endif %}">Abrigo</button>
+            </form>
+            <form method="post" action="{% url 'entrar-demo' 'tutor' %}">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="{% if user.username == 'demo_tutor' %}ativo{% endif %}">Tutor</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
     <header class="topo">
         <div class="container">
             <a class="marca" href="{% url 'home' %}">
@@ -21,9 +41,11 @@
                 <a href="{% url 'animal-list' %}">Encontrar um pet</a>
                 <a href="{% url 'adocao-list' %}">Adoções</a>
                 <a href="{% url 'abrigo-list' %}">Abrigos</a>
-                <a href="{% url 'tutor-list' %}">Tutores</a>
+                {% if user.is_authenticated %}{# tutores e saúde são dados privados: só para quem tem conta #}
+                <a href="{% url 'tutor-list' %}">{% if user.abrigo or user.is_superuser %}Tutores{% else %}Meu cadastro{% endif %}</a>
                 <a href="{% url 'saude:vacina_list' %}">Vacinas</a>
                 <a href="{% url 'saude:consulta_list' %}">Consultas</a>
+                {% endif %}
                 <a href="/api/animais/">API</a>
                 {% if user.is_authenticated %}
                     <span class="usuario">
