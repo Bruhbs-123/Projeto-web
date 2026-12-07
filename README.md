@@ -79,6 +79,7 @@ O problema que o projeto ataca é a dispersão de informações sobre animais pa
 | Importação de dados de raça | Consumo da Dog API / Cat API ao cadastrar um animal | Implementada (exige chave gratuita) |
 | Login e perfis de acesso | Cadastro de conta com perfil Abrigo ou Tutor; cada perfil só altera o que lhe cabe | Implementada |
 | Privacidade por posse do animal | O abrigo só edita os próprios animais; vacinas e consultas só aparecem para quem cuida do animal (o abrigo antes da adoção, o tutor depois); a lista de tutores (dados pessoais) só aparece para abrigos, e cada tutor vê só o próprio cadastro | Implementada |
+| Mensagens de retorno | Aviso de sucesso depois de cadastrar, editar ou excluir, e de erro quando o formulário tem problema (framework de mensagens do Django) | Implementada |
 | Página de abrigos | Cards com foto, descrição, contato, quantos animais estão para adoção e já foram adotados, e botão "Ver animais" | Implementada |
 | Identidade visual | Paleta, tipografia Inter e logotipo aplicados em todas as telas, layout responsivo | Implementada |
 
@@ -283,7 +284,7 @@ python manage.py test
 | Integração | Django Test Client | API própria, telas, permissões por perfil, regra de posse do animal e integração com banco de dados |
 | Manuais | Checklist em `docs/` | Fluxos principais: cadastro, busca, relatório, integração externa |
  
-**Cobertura atual:** 86 testes automatizados, todos passando (porcentagem de cobertura não medida).
+**Cobertura atual:** 88 testes automatizados, todos passando (porcentagem de cobertura não medida).
  
 ---
  

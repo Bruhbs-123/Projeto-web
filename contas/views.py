@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -26,6 +27,7 @@ def cadastro(request):
         if form.is_valid():
             usuario = form.save()
             login(request, usuario)  # já entra logado depois de se cadastrar
+            messages.success(request, 'Conta criada com sucesso! Você já entrou no sistema.')
             return redirect('home')
     else:
         form = CadastroForm()
@@ -40,8 +42,11 @@ def entrar_demo(request, perfil):
 
     if perfil == 'visitante':
         logout(request)
+        messages.info(request, 'Modo demonstração: agora você está vendo o site como visitante (sem login).')
     elif perfil in CONTAS_DEMO:
-        login(request, obter_usuario_demo(perfil), backend='django.contrib.auth.backends.ModelBackend')
+        usuario = obter_usuario_demo(perfil)
+        login(request, usuario, backend='django.contrib.auth.backends.ModelBackend')
+        messages.info(request, f'Modo demonstração: agora você está vendo o site como {usuario.first_name}.')
     else:
         raise Http404()
 

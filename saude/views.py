@@ -1,6 +1,7 @@
 from datetime import date
 
 from django.contrib.auth.decorators import login_required
+from contas.mensagens import MensagensMixin
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db.models import Exists, OuterRef
 from django.shortcuts import render
@@ -43,24 +44,27 @@ class VacinaListView(LoginRequiredMixin, SoMeusAnimaisMixin, ListView):
     ordering = '-data_aplicacao'
 
 
-class VacinaCreateView(PermissionRequiredMixin, SoMeusAnimaisMixin, CreateView):
+class VacinaCreateView(PermissionRequiredMixin, SoMeusAnimaisMixin, MensagensMixin, CreateView):
     permission_required = 'saude.add_historicovacina'
     model = HistoricoVacina
     form_class = HistoricoVacinaForm
     success_url = reverse_lazy('saude:vacina_list')
+    success_message = 'Vacina "%(nome_vacina)s" registrada com sucesso!'
 
 
-class VacinaUpdateView(PermissionRequiredMixin, SoMeusAnimaisMixin, UpdateView):
+class VacinaUpdateView(PermissionRequiredMixin, SoMeusAnimaisMixin, MensagensMixin, UpdateView):
     permission_required = 'saude.change_historicovacina'
     model = HistoricoVacina
     form_class = HistoricoVacinaForm
     success_url = reverse_lazy('saude:vacina_list')
+    success_message = 'Vacina "%(nome_vacina)s" atualizada com sucesso!'
 
 
-class VacinaDeleteView(PermissionRequiredMixin, SoMeusAnimaisMixin, DeleteView):
+class VacinaDeleteView(PermissionRequiredMixin, SoMeusAnimaisMixin, MensagensMixin, DeleteView):
     permission_required = 'saude.delete_historicovacina'
     model = HistoricoVacina
     success_url = reverse_lazy('saude:vacina_list')
+    success_message = 'Vacina excluída com sucesso.'
 
 
 # ---------- Consultas ----------
@@ -71,24 +75,27 @@ class ConsultaListView(LoginRequiredMixin, SoMeusAnimaisMixin, ListView):
     ordering = '-data_consulta'
 
 
-class ConsultaCreateView(PermissionRequiredMixin, SoMeusAnimaisMixin, CreateView):
+class ConsultaCreateView(PermissionRequiredMixin, SoMeusAnimaisMixin, MensagensMixin, CreateView):
     permission_required = 'saude.add_consulta'
     model = Consulta
     form_class = ConsultaForm
     success_url = reverse_lazy('saude:consulta_list')
+    success_message = 'Consulta registrada com sucesso!'
 
 
-class ConsultaUpdateView(PermissionRequiredMixin, SoMeusAnimaisMixin, UpdateView):
+class ConsultaUpdateView(PermissionRequiredMixin, SoMeusAnimaisMixin, MensagensMixin, UpdateView):
     permission_required = 'saude.change_consulta'
     model = Consulta
     form_class = ConsultaForm
     success_url = reverse_lazy('saude:consulta_list')
+    success_message = 'Consulta atualizada com sucesso!'
 
 
-class ConsultaDeleteView(PermissionRequiredMixin, SoMeusAnimaisMixin, DeleteView):
+class ConsultaDeleteView(PermissionRequiredMixin, SoMeusAnimaisMixin, MensagensMixin, DeleteView):
     permission_required = 'saude.delete_consulta'
     model = Consulta
     success_url = reverse_lazy('saude:consulta_list')
+    success_message = 'Consulta excluída com sucesso.'
 
 
 # ---------- Relatório ----------

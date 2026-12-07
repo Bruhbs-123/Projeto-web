@@ -289,3 +289,23 @@ class PermissoesAnimaisTests(TestCase):
         self.assertRedirects(resposta, reverse('adocao-list'))
         animal.refresh_from_db()
         self.assertEqual(animal.status, 'adotado')
+
+
+class MensagensTests(TestCase):
+    """Mensagens de sucesso e de erro, como nos slides (messages.success / messages.error)."""
+
+    def setUp(self):
+        self.client.force_login(usuario_com_perfil('Abrigo'))
+
+    def test_mensagem_de_sucesso_ao_cadastrar(self):
+        resposta = self.client.post(reverse('animal-create'), {
+            'nome': 'Bolt', 'especie': 'cachorro', 'idade': 2, 'porte': 'M',
+            'cep': '70000000', 'status': 'disponivel',
+        }, follow=True)
+        self.assertContains(resposta, 'Animal &quot;Bolt&quot; cadastrado com sucesso!')
+        self.assertContains(resposta, 'mensagem-success')
+
+    def test_mensagem_de_erro_quando_o_formulario_tem_problema(self):
+        resposta = self.client.post(reverse('animal-create'), {'nome': ''})
+        self.assertContains(resposta, 'Não foi possível salvar. Confira os campos destacados.')
+        self.assertContains(resposta, 'mensagem-error')

@@ -236,6 +236,14 @@ th { background: var(--off-white); color: var(--marrom); }
 
 .paginacao { display: flex; gap: 12px; justify-content: center; margin-top: 24px; align-items: center; }
 
+/* ---------- Mensagens (sucesso, aviso, erro) ---------- */
+.mensagens { margin: 16px 0 0; display: grid; gap: 8px; }
+.mensagem { padding: 12px 16px; border-radius: var(--raio); border-left: 5px solid; font-weight: 500; }
+.mensagem-success { background: #E3EEDB; color: var(--verde); border-color: var(--verde-medio); }
+.mensagem-info { background: #FCEFC0; color: #6B4F00; border-color: var(--amarelo); }
+.mensagem-warning { background: #FCE3CC; color: var(--laranja-queimado); border-color: var(--laranja); }
+.mensagem-error { background: #F3D0CB; color: var(--vermelho); border-color: var(--vermelho); }
+
 /* ---------- Barra do modo demonstração ---------- */
 .barra-demo { background: var(--marrom); color: var(--creme); font-size: 0.9rem; }
 .barra-demo .container { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }

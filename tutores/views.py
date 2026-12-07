@@ -1,3 +1,4 @@
+from contas.mensagens import MensagensMixin
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db.models import Count, Q
 from django.http import JsonResponse
@@ -34,24 +35,27 @@ class TutorListView(LoginRequiredMixin, TutoresVisiveisMixin, ListView):
     model = Tutor
 
 
-class TutorCreateView(PermissionRequiredMixin, CreateView):
+class TutorCreateView(PermissionRequiredMixin, MensagensMixin, CreateView):
     permission_required = "tutores.add_tutor"
     model = Tutor
     fields = CAMPOS_TUTOR
     success_url = reverse_lazy("tutor-list")
+    success_message = 'Tutor "%(nome)s" cadastrado com sucesso!'
 
 
-class TutorUpdateView(PermissionRequiredMixin, TutoresVisiveisMixin, UpdateView):
+class TutorUpdateView(PermissionRequiredMixin, TutoresVisiveisMixin, MensagensMixin, UpdateView):
     permission_required = "tutores.change_tutor"
     model = Tutor
     fields = CAMPOS_TUTOR
     success_url = reverse_lazy("tutor-list")
+    success_message = 'Cadastro de "%(nome)s" atualizado com sucesso!'
 
 
-class TutorDeleteView(PermissionRequiredMixin, TutoresVisiveisMixin, DeleteView):
+class TutorDeleteView(PermissionRequiredMixin, TutoresVisiveisMixin, MensagensMixin, DeleteView):
     permission_required = "tutores.delete_tutor"
     model = Tutor
     success_url = reverse_lazy("tutor-list")
+    success_message = 'Tutor excluído com sucesso.'
 
 
 # ---------- Abrigos ----------
@@ -67,11 +71,12 @@ class AbrigoListView(ListView):
         ).order_by("nome")
 
 
-class AbrigoCreateView(PermissionRequiredMixin, CreateView):
+class AbrigoCreateView(PermissionRequiredMixin, MensagensMixin, CreateView):
     permission_required = "tutores.add_abrigo"
     model = Abrigo
     fields = CAMPOS_ABRIGO
     success_url = reverse_lazy("abrigo-list")
+    success_message = 'Abrigo "%(nome)s" cadastrado com sucesso!'
 
     def form_valid(self, form):
         # Conta de abrigo ainda sem cadastro: o abrigo criado passa a ser dela.
@@ -89,17 +94,19 @@ class SoMeuAbrigoMixin:
         return Abrigo.objects.filter(usuario=self.request.user)
 
 
-class AbrigoUpdateView(PermissionRequiredMixin, SoMeuAbrigoMixin, UpdateView):
+class AbrigoUpdateView(PermissionRequiredMixin, SoMeuAbrigoMixin, MensagensMixin, UpdateView):
     permission_required = "tutores.change_abrigo"
     model = Abrigo
     fields = CAMPOS_ABRIGO
     success_url = reverse_lazy("abrigo-list")
+    success_message = 'Abrigo "%(nome)s" atualizado com sucesso!'
 
 
-class AbrigoDeleteView(PermissionRequiredMixin, SoMeuAbrigoMixin, DeleteView):
+class AbrigoDeleteView(PermissionRequiredMixin, SoMeuAbrigoMixin, MensagensMixin, DeleteView):
     permission_required = "tutores.delete_abrigo"
     model = Abrigo
     success_url = reverse_lazy("abrigo-list")
+    success_message = 'Abrigo excluído com sucesso.'
 
 
 # ---------- Endpoint do CEP (usado pelo JavaScript dos formulários) ----------

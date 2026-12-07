@@ -1,5 +1,6 @@
 from datetime import date
 
+from contas.mensagens import MensagensMixin
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -67,11 +68,12 @@ class AbrigoDonoMixin:
         return form
 
 
-class AnimalCreateView(PermissionRequiredMixin, AbrigoDonoMixin, CreateView):
+class AnimalCreateView(PermissionRequiredMixin, AbrigoDonoMixin, MensagensMixin, CreateView):
     permission_required = "animais.add_animal"
     model = Animal
     form_class = AnimalForm
     success_url = reverse_lazy("animal-list")
+    success_message = 'Animal "%(nome)s" cadastrado com sucesso!'
 
     def form_valid(self, form):
         if not self.request.user.is_superuser:
@@ -79,17 +81,19 @@ class AnimalCreateView(PermissionRequiredMixin, AbrigoDonoMixin, CreateView):
         return super().form_valid(form)
 
 
-class AnimalUpdateView(PermissionRequiredMixin, AbrigoDonoMixin, UpdateView):
+class AnimalUpdateView(PermissionRequiredMixin, AbrigoDonoMixin, MensagensMixin, UpdateView):
     permission_required = "animais.change_animal"
     model = Animal
     form_class = AnimalForm
     success_url = reverse_lazy("animal-list")
+    success_message = 'Animal "%(nome)s" atualizado com sucesso!'
 
 
-class AnimalDeleteView(PermissionRequiredMixin, AbrigoDonoMixin, DeleteView):
+class AnimalDeleteView(PermissionRequiredMixin, AbrigoDonoMixin, MensagensMixin, DeleteView):
     permission_required = "animais.delete_animal"
     model = Animal
     success_url = reverse_lazy("animal-list")
+    success_message = 'Animal excluído com sucesso.'
 
 
 class AdocaoListView(ListView):
@@ -100,11 +104,12 @@ class AdocaoListView(ListView):
         return Adocao.objects.select_related("animal", "tutor").order_by("-data")
 
 
-class AdocaoCreateView(PermissionRequiredMixin, CreateView):
+class AdocaoCreateView(PermissionRequiredMixin, MensagensMixin, CreateView):
     permission_required = "animais.add_adocao"
     model = Adocao
     form_class = AdocaoForm
     success_url = reverse_lazy("adocao-list")
+    success_message = 'Adoção registrada com sucesso! O animal agora aparece como "Adotado".'
 
     def get_initial(self):
         # Vindo da ficha do animal (?animal=3), o animal já aparece escolhido.
