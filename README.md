@@ -202,11 +202,9 @@ A API é **somente leitura**: cadastro, edição e exclusão são feitos pelas t
  
 | Nome | Matrícula | Função no projeto |
 | --- | --- | --- |
-| Bruna | [PREENCHER] | Documentação / Visão |
-| Rafael | [PREENCHER] | Arquitetura / Dados |
-| Isadora | [PREENCHER] | Design / Identidade Visual |
+| Bruna | [PREENCHER] | Documentação / Visão / Dev Integração (busca, relatórios, APIs externas) |
+| Rafael | [PREENCHER] | Arquitetura / Dados Design / Identidade Visual |
 | Ana Clara | [PREENCHER] | Dev Backend |
-| Renata | [PREENCHER] | Dev Integração (busca, relatórios, APIs externas) |
  
 **Professor(a) responsável:** Felippe Pires Ferreira
  
