@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Abrigos{% endblock %}
+{% block conteudo %}
+<div class="cabecalho-pagina">
+    <h1>Abrigos e ONGs</h1>
+    {% if perms.tutores.add_abrigo %}<a class="botao" href="{% url 'abrigo-create' %}">Novo abrigo</a>{% endif %}
+</div>
+<div class="grade">
+    {% for a in object_list %}
+        <div class="cartao">
+            <h3>{{ a.nome }}</h3>
+            <p>{% if a.responsavel %}Responsável: {{ a.responsavel }}<br>{% endif %}
+               {{ a.telefone }} · {{ a.email }}<br>
+               {{ a.endereco|default:"" }}</p>
+            <p>{{ a.animais.count }} animal{{ a.animais.count|pluralize:"is" }} cadastrado{{ a.animais.count|pluralize }}</p>
+            <div class="acoes">
+                {% if perms.tutores.change_abrigo %}<a class="botao leve pequeno" href="{% url 'abrigo-update' a.pk %}">Editar</a>{% endif %}
+                {% if perms.tutores.delete_abrigo %}<a class="botao leve pequeno" href="{% url 'abrigo-delete' a.pk %}">Excluir</a>{% endif %}
+            </div>
+        </div>
+    {% empty %}
+        <p class="vazio">Nenhum abrigo cadastrado.</p>
+    {% endfor %}
+</div>
+{% endblock %}

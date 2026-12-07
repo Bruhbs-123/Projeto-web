@@ -16,9 +16,18 @@ Including another URLconf
 """
 from django.urls import path, include
 from django.contrib import admin
-from django.urls import path
+from rest_framework.routers import DefaultRouter
+
+from animais.api import AnimalViewSet
+from contas.views import home
+
+router = DefaultRouter()
+router.register("animais", AnimalViewSet, basename="api-animais")
 
 urlpatterns = [
+    path("", home, name="home"),
+    path("contas/", include("contas.urls")),
+    path("api/", include(router.urls)),
     path('admin/', admin.site.urls),
     path("animais/", include("animais.urls")),
     path("tutores/", include("tutores.urls")),

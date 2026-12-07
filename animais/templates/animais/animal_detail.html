@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titulo %}{{ animal.nome }}{% endblock %}
+{% block conteudo %}
+<div class="ficha">
+    <div>
+        {% if animal.foto_url %}
+            <img src="{{ animal.foto_url }}" alt="Foto de {{ animal.nome }}">
+        {% else %}
+            <div class="cartao vazio" style="height:280px;display:flex;align-items:center;justify-content:center;font-size:3rem">🐾</div>
+        {% endif %}
+    </div>
+    <div class="cartao">
+        <h1>{{ animal.nome }}</h1>
+        <span class="etiqueta {{ animal.status }}">{{ animal.get_status_display }}</span>
+        <dl class="dados">
+            <dt>Espécie e raça</dt><dd>{{ animal.get_especie_display }}{% if animal.raca %} · {{ animal.raca }}{% endif %}</dd>
+            <dt>Porte e idade</dt><dd>{{ animal.get_porte_display }} · {{ animal.idade }} ano{{ animal.idade|pluralize }}</dd>
+            <dt>Local (CEP)</dt><dd>{{ animal.cep }}</dd>
+            <dt>Abrigo</dt><dd>{{ animal.abrigo|default:"-" }}</dd>
+            {% if animal.tutor %}<dt>Tutor</dt><dd>{{ animal.tutor }}</dd>{% endif %}
+            {% if animal.descricao %}<dt>Descrição</dt><dd>{{ animal.descricao|linebreaksbr }}</dd>{% endif %}
+        </dl>
+        <div class="acoes">
+            {% if perms.animais.add_adocao and animal.status == "disponivel" or perms.animais.add_adocao and animal.status == "em_processo" %}
+                <a class="botao secundario" href="{% url 'adocao-create' %}?animal={{ animal.pk }}">Registrar adoção</a>
+            {% endif %}
+            {% if perms.animais.change_animal %}<a class="botao leve" href="{% url 'animal-update' animal.pk %}">Editar</a>{% endif %}
+            {% if perms.animais.delete_animal %}<a class="botao leve" href="{% url 'animal-delete' animal.pk %}">Excluir</a>{% endif %}
+            <a href="{% url 'animal-list' %}">Voltar para a busca</a>
+        </div>
+    </div>
+</div>
+
+<h2>Vacinas</h2>
+<div class="tabela-wrap">
+<table>
+    <tr><th>Vacina</th><th>Aplicação</th><th>Próxima dose</th></tr>
+    {% for v in animal.vacinas.all %}
+        <tr><td>{{ v.nome_vacina }}</td><td>{{ v.data_aplicacao|date:"d/m/Y" }}</td><td>{{ v.proxima_dose|date:"d/m/Y"|default:"-" }}</td></tr>
+    {% empty %}
+        <tr><td colspan="3">Nenhuma vacina registrada.</td></tr>
+    {% endfor %}
+</table>
+</div>
+
+<h2>Consultas</h2>
+<div class="tabela-wrap">
+<table>
+    <tr><th>Data</th><th>Veterinário</th><th>Diagnóstico</th></tr>
+    {% for c in animal.consultas.all %}
+        <tr><td>{{ c.data_consulta|date:"d/m/Y H:i" }}</td><td>{{ c.veterinario }}</td><td>{{ c.diagnostico }}</td></tr>
+    {% empty %}
+        <tr><td colspan="3">Nenhuma consulta registrada.</td></tr>
+    {% endfor %}
+</table>
+</div>
+{% endblock %}

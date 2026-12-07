@@ -1,17 +1,6 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <title>Excluir tutor</title>
-</head>
-<body>
-    <h1>Excluir tutor</h1>
-    <p>Tem certeza que deseja excluir "{{ object }}"?</p>
-
-    <form method="post">
-        {% csrf_token %}
-        <button type="submit">Sim, excluir</button>
-        <a href="{% url 'tutor-list' %}">Cancelar</a>
-    </form>
-</body>
-</html>
+{% extends "base.html" %}
+{% block titulo %}Excluir tutor{% endblock %}
+{% block conteudo %}
+    {% url 'tutor-list' as voltar %}
+    {% include "confirmar_exclusao.html" with voltar=voltar %}
+{% endblock %}

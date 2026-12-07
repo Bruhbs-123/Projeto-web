@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from animais.models import Animal
 
-from .models import HistoricoVacina
+from .models import Consulta, HistoricoVacina
 
 
 def criar_animal():
@@ -102,3 +102,27 @@ class VacinasPendentesTests(TestCase):
             data_aplicacao=self.hoje - timedelta(days=30),
         )
         self.assertEqual(self.pendentes(), [])
+
+class ConsultaTests(TestCase):
+    def entrar_como(self, perfil):
+        from django.contrib.auth.models import Group, User
+        usuario = User.objects.create_user(username=perfil, password='senha-teste-123')
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def test_perfil_tutor_registra_consulta(self):
+        animal = criar_animal()
+        self.entrar_como('Tutor')
+        resposta = self.client.post(reverse('saude:consulta_create'), {
+            'animal': animal.pk, 'data_consulta': '2026-11-20T14:30',
+            'veterinario': 'Dra. Paula', 'diagnostico': 'Saudável',
+        })
+        self.assertRedirects(resposta, reverse('saude:consulta_list'))
+        self.assertEqual(Consulta.objects.count(), 1)
+
+    def test_perfil_abrigo_nao_registra_vacina(self):
+        self.entrar_como('Abrigo')
+        self.assertEqual(self.client.get(reverse('saude:vacina_create')).status_code, 403)
+
+    def test_lista_de_consultas_e_publica(self):
+        self.assertEqual(self.client.get(reverse('saude:consulta_list')).status_code, 200)

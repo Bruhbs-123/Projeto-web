@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Criar conta{% endblock %}
+{% block conteudo %}
+<div class="cartao" style="max-width: 560px; margin: 0 auto;">
+    <h1>Criar conta</h1>
+    <p>Escolha o perfil: abrigos cadastram animais e registram adoções; tutores cuidam das vacinas e consultas.</p>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for campo in form %}
+            <p>
+                {{ campo.label_tag }}
+                {{ campo }}
+                {% if campo.help_text %}<span class="helptext">{{ campo.help_text|safe }}</span>{% endif %}
+                {{ campo.errors }}
+            </p>
+        {% endfor %}
+        <div class="acoes">
+            <button type="submit">Criar conta</button>
+            <a href="{% url 'login' %}">Já tenho conta</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

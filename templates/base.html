@@ -1,0 +1,55 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}adote.anim{% endblock %} · adote.anim</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/estilo.css' %}">
+    <link rel="icon" href="{% static 'img/logo.png' %}">
+</head>
+<body>
+    <header class="topo">
+        <div class="container">
+            <a class="marca" href="{% url 'home' %}">
+                <img src="{% static 'img/logo.png' %}" alt="Logotipo adote.anim">
+                adote.anim
+            </a>
+            <nav class="menu">
+                <a href="{% url 'animal-list' %}">Encontrar um pet</a>
+                <a href="{% url 'adocao-list' %}">Adoções</a>
+                <a href="{% url 'abrigo-list' %}">Abrigos</a>
+                <a href="{% url 'tutor-list' %}">Tutores</a>
+                <a href="{% url 'saude:vacina_list' %}">Vacinas</a>
+                <a href="{% url 'saude:consulta_list' %}">Consultas</a>
+                <a href="/api/animais/">API</a>
+                {% if user.is_authenticated %}
+                    <span class="usuario">
+                        Olá, {{ user.first_name|default:user.username }}
+                        ({% if user.is_superuser %}Admin{% else %}{% for g in user.groups.all %}{{ g.name }}{% endfor %}{% endif %})
+                    </span>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="leve pequeno">Sair</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}">Entrar</a>
+                    <a class="botao pequeno" href="{% url 'cadastro' %}">Criar conta</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        {% block conteudo %}{% endblock %}
+    </main>
+
+    <footer class="rodape">
+        <strong>adote.anim</strong> · Adoção com informação. Cuidado com propósito.
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

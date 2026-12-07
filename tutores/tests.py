@@ -4,6 +4,7 @@ import requests
 from django.test import TestCase
 from django.urls import reverse
 
+from .models import Abrigo
 from .services import ViaCEPError, buscar_endereco
 
 DADOS_SE = {
@@ -128,3 +129,26 @@ class EndpointCepTests(TestCase):
         resposta = self.client.get(reverse('consultar-cep', args=['01001000']))
         self.assertEqual(resposta.status_code, 400)
         self.assertEqual(resposta.json()['erro'], 'A ViaCEP demorou demais para responder.')
+
+class AbrigoTests(TestCase):
+    def entrar_como(self, perfil):
+        from django.contrib.auth.models import Group, User
+        usuario = User.objects.create_user(username=perfil, password='senha-teste-123')
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def test_lista_de_abrigos_e_publica(self):
+        Abrigo.objects.create(nome='Patas Felizes', email='patas@exemplo.com', telefone='1')
+        self.assertContains(self.client.get(reverse('abrigo-list')), 'Patas Felizes')
+
+    def test_perfil_abrigo_cadastra_abrigo(self):
+        self.entrar_como('Abrigo')
+        resposta = self.client.post(reverse('abrigo-create'), {
+            'nome': 'Patas Felizes', 'email': 'patas@exemplo.com', 'telefone': '61999999999',
+        })
+        self.assertRedirects(resposta, reverse('abrigo-list'))
+        self.assertTrue(Abrigo.objects.filter(nome='Patas Felizes').exists())
+
+    def test_perfil_tutor_nao_cadastra_abrigo(self):
+        self.entrar_como('Tutor')
+        self.assertEqual(self.client.get(reverse('abrigo-create')).status_code, 403)

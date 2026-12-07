@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Abrigo{% endblock %}
+{% block conteudo %}
+    {% url 'abrigo-list' as voltar %}
+    {% include "formulario.html" with titulo="Cadastro de abrigo" voltar=voltar %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/cep.js' %}"></script>{% endblock %}

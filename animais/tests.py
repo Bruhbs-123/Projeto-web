@@ -2,11 +2,15 @@ from datetime import date, timedelta
 from unittest.mock import Mock, patch
 
 import requests
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
 from . import services
-from .models import Animal
+from .forms import AdocaoForm
+from tutores.models import Tutor
+
+from .models import Adocao, Animal
 
 
 def resposta_falsa(status=200, dados=None):
@@ -115,16 +119,153 @@ class RelatorioAdocoesTests(TestCase):
     def test_mostra_so_adocoes_do_mes_atual(self):
         hoje = date.today()
         mes_passado = hoje.replace(day=1) - timedelta(days=1)
-        criar_animal(nome='AdotadoHoje', disponivel_adocao=False, data_adocao=hoje)
-        criar_animal(nome='AdotadoAntigo', disponivel_adocao=False, data_adocao=mes_passado)
+        tutor = Tutor.objects.create(nome='Ana', email='ana@exemplo.com', telefone='1')
+        Adocao.objects.create(animal=criar_animal(nome='AdotadoHoje'), tutor=tutor, data=hoje)
+        Adocao.objects.create(animal=criar_animal(nome='AdotadoAntigo'), tutor=tutor, data=mes_passado)
         criar_animal(nome='SemAdocao')
 
         resposta = self.client.get(reverse('animal-relatorio-adocoes'))
 
         self.assertEqual(resposta.status_code, 200)
-        nomes = [a.nome for a in resposta.context['adotados']]
+        nomes = [a.animal.nome for a in resposta.context['adocoes']]
         self.assertEqual(nomes, ['AdotadoHoje'])
 
     def test_mes_invalido_nao_quebra(self):
         resposta = self.client.get(reverse('animal-relatorio-adocoes') + '?mes=abc')
         self.assertEqual(resposta.status_code, 200)
+
+
+class ApiAnimaisTests(TestCase):
+    def setUp(self):
+        criar_animal(nome='Rex', especie='cachorro', porte='G', idade=5)
+        criar_animal(nome='Mimi', especie='gato', porte='P', idade=1)
+        criar_animal(nome='Adotado', status='adotado')
+
+    def nomes(self, url):
+        resposta = self.client.get(url)
+        self.assertEqual(resposta.status_code, 200)
+        return [a['nome'] for a in resposta.json()['results']]
+
+    def test_lista_so_disponiveis(self):
+        self.assertEqual(self.nomes('/api/animais/'), ['Rex', 'Mimi'])
+
+    def test_filtros(self):
+        self.assertEqual(self.nomes('/api/animais/?especie=gato'), ['Mimi'])
+        self.assertEqual(self.nomes('/api/animais/?porte=g'), ['Rex'])
+        self.assertEqual(self.nomes('/api/animais/?idade_max=2'), ['Mimi'])
+
+    def test_detalhe(self):
+        rex = Animal.objects.get(nome='Rex')
+        resposta = self.client.get(f'/api/animais/{rex.pk}/')
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.json()['porte_nome'], 'Grande')
+
+    def test_detalhe_de_adotado_retorna_404(self):
+        adotado = Animal.objects.get(nome='Adotado')
+        self.assertEqual(self.client.get(f'/api/animais/{adotado.pk}/').status_code, 404)
+
+    def test_api_e_somente_leitura(self):
+        resposta = self.client.post('/api/animais/', {'nome': 'X'})
+        self.assertEqual(resposta.status_code, 405)
+
+
+def usuario_com_perfil(perfil):
+    """Cria um usuário já dentro do grupo (perfil) Abrigo ou Tutor."""
+    from django.contrib.auth.models import Group, User
+    usuario = User.objects.create_user(username=f'user_{perfil}', password='senha-teste-123')
+    usuario.groups.add(Group.objects.get(name=perfil))
+    return usuario
+
+
+class ErroChaveTests(TestCase):
+    @patch('animais.services.requests.get')
+    def test_403_vira_mensagem_de_chave(self, mock_get):
+        mock_get.return_value = resposta_falsa(status=403)
+        with self.assertRaisesMessage(services.ErroAPI, 'Chave da API inválida ou ausente.'):
+            services.listar_racas('cachorro')
+
+
+class AdocaoTests(TestCase):
+    def setUp(self):
+        self.tutor = Tutor.objects.create(nome='Ana', email='ana@exemplo.com', telefone='1')
+        self.animal = criar_animal()
+
+    def test_registrar_adocao_atualiza_o_animal(self):
+        Adocao.objects.create(animal=self.animal, tutor=self.tutor)
+        self.animal.refresh_from_db()
+        self.assertEqual(self.animal.status, 'adotado')
+        self.assertEqual(self.animal.tutor, self.tutor)
+
+    def test_nao_adota_animal_ja_adotado(self):
+        self.animal.status = 'adotado'
+        self.animal.save()
+        with self.assertRaisesMessage(ValidationError, 'não está disponível'):
+            Adocao(animal=self.animal, tutor=self.tutor).clean()
+
+    def test_data_futura_gera_erro(self):
+        adocao = Adocao(animal=self.animal, tutor=self.tutor, data=date.today() + timedelta(days=1))
+        with self.assertRaisesMessage(ValidationError, 'não pode ser futura'):
+            adocao.clean()
+
+    def test_formulario_so_oferece_animais_adotaveis(self):
+        criar_animal(nome='JaAdotado', status='adotado')
+        criar_animal(nome='EmProcesso', status='em_processo')
+        nomes = [a.nome for a in AdocaoForm().fields['animal'].queryset]
+        self.assertEqual(sorted(nomes), ['EmProcesso', 'Rex'])
+
+
+class BuscaNaTelaTests(TestCase):
+    def setUp(self):
+        criar_animal(nome='Rex', especie='cachorro', porte='G')
+        criar_animal(nome='Mimi', especie='gato', porte='P')
+        criar_animal(nome='Adotado', status='adotado')
+
+    def nomes(self, query=''):
+        resposta = self.client.get(reverse('animal-list') + query)
+        self.assertEqual(resposta.status_code, 200)
+        return sorted(a.nome for a in resposta.context['object_list'])
+
+    def test_mostra_disponiveis_por_padrao(self):
+        self.assertEqual(self.nomes(), ['Mimi', 'Rex'])
+
+    def test_filtra_por_especie_e_porte(self):
+        self.assertEqual(self.nomes('?especie=gato'), ['Mimi'])
+        self.assertEqual(self.nomes('?porte=G'), ['Rex'])
+
+    def test_situacao_todos_mostra_adotados(self):
+        self.assertEqual(self.nomes('?status=todos'), ['Adotado', 'Mimi', 'Rex'])
+
+    def test_ficha_do_animal(self):
+        rex = Animal.objects.get(nome='Rex')
+        resposta = self.client.get(reverse('animal-detail', args=[rex.pk]))
+        self.assertContains(resposta, 'Rex')
+
+
+class PermissoesAnimaisTests(TestCase):
+    def test_visitante_e_mandado_para_o_login(self):
+        resposta = self.client.get(reverse('animal-create'))
+        self.assertRedirects(resposta, reverse('login') + '?next=' + reverse('animal-create'))
+
+    def test_perfil_tutor_nao_cadastra_animal(self):
+        self.client.force_login(usuario_com_perfil('Tutor'))
+        self.assertEqual(self.client.get(reverse('animal-create')).status_code, 403)
+
+    def test_perfil_abrigo_cadastra_animal(self):
+        self.client.force_login(usuario_com_perfil('Abrigo'))
+        resposta = self.client.post(reverse('animal-create'), {
+            'nome': 'Bolt', 'especie': 'cachorro', 'idade': 2, 'porte': 'M',
+            'cep': '70000000', 'status': 'disponivel',
+        })
+        self.assertRedirects(resposta, reverse('animal-list'))
+        self.assertTrue(Animal.objects.filter(nome='Bolt').exists())
+
+    def test_perfil_abrigo_registra_adocao(self):
+        tutor = Tutor.objects.create(nome='Ana', email='ana@exemplo.com', telefone='1')
+        animal = criar_animal()
+        self.client.force_login(usuario_com_perfil('Abrigo'))
+        resposta = self.client.post(reverse('adocao-create'), {
+            'animal': animal.pk, 'tutor': tutor.pk, 'data': date.today().isoformat(),
+        })
+        self.assertRedirects(resposta, reverse('adocao-list'))
+        animal.refresh_from_db()
+        self.assertEqual(animal.status, 'adotado')

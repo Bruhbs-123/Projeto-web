@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block titulo %}Registrar adoção{% endblock %}
+{% block conteudo %}
+    {% url 'adocao-list' as voltar %}
+    {% include "formulario.html" with titulo="Registrar adoção" voltar=voltar %}
+{% endblock %}

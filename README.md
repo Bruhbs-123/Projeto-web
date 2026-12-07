@@ -68,16 +68,18 @@ O problema que o projeto ataca é a dispersão de informações sobre animais pa
  
 | Funcionalidade | Descrição | Status |
 | --- | --- | --- |
-| Cadastro de animais | Criação, edição, exclusão e visualização de animais disponíveis para adoção | Planejada |
-| Cadastro de tutores e abrigos | Registro de tutores e abrigos/protetores, com endereço preenchido via ViaCEP | Planejada |
-| Histórico de vacinas e consultas | Registro e consulta do histórico de saúde de cada animal | Planejada |
-| Busca de animais | Filtro por porte, idade, espécie e localização (CEP) | Planejada |
-| Relatório de adoções | Animais adotados no mês, com filtros | Planejada |
-| Relatório de vacinas pendentes | Calendário de vacinas a vencer | Planejada |
-| API REST própria | Endpoint público (`GET /api/animais`) para consumo por terceiros | Planejada |
-| Importação de dados de raça | Consumo da Dog API / Cat API ao cadastrar um animal | Planejada |
-| Identidade visual | Paleta, tipografia e logotipo aplicados de forma consistente | Em andamento |
- 
+| Cadastro de animais | Criação, edição, exclusão e ficha do animal, com status (Disponível, Em processo, Adotado, Inativo) | Implementada |
+| Cadastro de tutores e abrigos | Registro de tutores e abrigos/protetores, com endereço preenchido via ViaCEP | Implementada |
+| Histórico de vacinas e consultas | Registro e consulta do histórico de saúde de cada animal, com validação de datas | Implementada |
+| Registro de adoções | Vincula animal e tutor; o animal passa automaticamente para "Adotado" | Implementada |
+| Busca de animais | Filtro por espécie, porte, idade, situação e região (CEP), na tela e na API | Implementada |
+| Relatório de adoções | Animais adotados no mês, com filtro de mês | Implementada |
+| Relatório de vacinas pendentes | Calendário de vacinas a vencer e atrasadas | Implementada |
+| API REST própria | Endpoint público somente leitura (`GET /api/animais/`), com filtros e paginação | Implementada |
+| Importação de dados de raça | Consumo da Dog API / Cat API ao cadastrar um animal | Implementada (exige chave gratuita) |
+| Login e perfis de acesso | Cadastro de conta com perfil Abrigo ou Tutor; cada perfil só altera o que lhe cabe | Implementada |
+| Identidade visual | Paleta, tipografia Inter e logotipo aplicados em todas as telas, layout responsivo | Implementada |
+
 *Atualize a coluna “Status” (Implementada / Em andamento / Planejada) conforme o desenvolvimento avança.*
  
 ### Requisitos não funcionais
@@ -113,12 +115,12 @@ O problema que o projeto ataca é a dispersão de informações sobre animais pa
  
 | Camada | Tecnologia | Versão |
 | --- | --- | --- |
-| Linguagem | Python | 3.13 |
+| Linguagem | Python | 3.12 ou superior |
 | Backend | Django | 6.1.1 |
 | API REST | Django REST Framework | 3.18.1 |
-| Banco de dados | SQLite | embutido no Python 3.13 |
-| Frontend | Templates Django + HTML/CSS | — |
-| Testes | Django Test Runner (`unittest`) e `unittest.mock` | embutidos no Django 6.1.1 e no Python 3.13 |
+| Banco de dados | SQLite (desenvolvimento) | embutido no Python |
+| Frontend | Templates Django + HTML5, CSS3 e JavaScript (Fetch API) | — |
+| Testes | Django Test Runner (`unittest`) e `unittest.mock` | embutidos no Django e no Python |
 | Infraestrutura | [PREENCHER — ex.: Docker, GitHub Actions] | — |
 | Outras ferramentas | Git, VS Code, Postman | — |
 | APIs externas | ViaCEP, Dog API / Cat API | — |
@@ -145,13 +147,12 @@ A solução segue uma arquitetura em camadas típica de aplicações Django: apr
  
 | Método | Rota | Descrição |
 | --- | --- | --- |
-| `GET` | `/api/animais` | Lista animais disponíveis para adoção, com filtros de porte/idade/espécie/CEP |
-| `GET` | `/api/animais/{id}` | Detalhes de um animal específico |
-| `POST` | `/api/animais` | Cadastra um novo animal *(uso interno/autenticado)* |
-| `PUT` | `/api/animais/{id}` | Atualiza um animal *(uso interno/autenticado)* |
-| `DELETE` | `/api/animais/{id}` | Remove um animal *(uso interno/autenticado)* |
- 
-Documentação completa da API: [PREENCHER — link para Swagger/Redoc ou `docs/api.md`]
+| `GET` | `/api/animais/` | Lista os animais disponíveis para adoção (10 por página) |
+| `GET` | `/api/animais/{id}/` | Detalhes de um animal disponível |
+
+A API é **somente leitura**: cadastro, edição e exclusão são feitos pelas telas do sistema, com login. Filtros opcionais: `?especie=gato`, `?porte=P`, `?idade_max=3`, `?cep=70000000` (mesma região pelos 5 primeiros dígitos). Os filtros podem ser combinados. O tutor não é exposto na API, para proteger dados pessoais.
+
+Documentação navegável da API: abrir `http://localhost:8000/api/` no navegador (página gerada pelo Django REST Framework).
  
 ---
  
@@ -159,42 +160,34 @@ Documentação completa da API: [PREENCHER — link para Swagger/Redoc ou `docs/
  
 ```text
 .
-├── README.md                 # Documentação principal do projeto
-├── .env.example               # Modelo de variáveis de ambiente (sem segredos)
-├── docs/                      # Modelagem e demais artefatos técnicos (PDF)
-│   ├── README.pdf              # Índice da pasta docs/
-│   ├── visao/                  # Documento de Visão
-│   ├── casos-de-uso/           # Diagrama UML + especificações textuais
-│   ├── arquitetura/            # Diagramas de componentes/implantação
-│   ├── banco-de-dados/         # Modelo ER e modelo lógico
-│   ├── api/                    # Contrato da API própria e referências da API externa
-│   ├── prototipos/             # Identidade visual e protótipos de telas
-│   ├── planejamento/           # Backlog, cronograma e responsabilidades
-│   └── seguranca/              # Relatórios SAST/DAST
-├── images/                    # Figuras da documentação geral
-├── src/                       # Código-fonte da aplicação Django
-│   ├── animais/                 # App: cadastro de animais
-│   ├── tutores/                 # App: tutores e abrigos
-│   └── saude/                   # App: vacinas e consultas
-├── tests/                     # Testes automatizados
-└── scripts/                   # Scripts auxiliares de setup, build ou deploy
+├── README.md              # Documentação principal do projeto
+├── .env.example           # Modelo de variáveis de ambiente (sem segredos)
+├── manage.py              # Comandos do Django (runserver, test, migrate)
+├── requirements.txt       # Bibliotecas do projeto
+├── adote_app/             # Configuração do projeto (settings.py, urls.py)
+├── contas/                # App: login, cadastro de conta, perfis Abrigo/Tutor e página inicial
+├── animais/               # App: animais, adoções, busca, Dog/Cat API e API REST
+├── tutores/               # App: tutores, abrigos e ViaCEP
+├── saude/                 # App: vacinas, consultas e vacinas pendentes
+├── templates/             # Templates comuns (base, página inicial, login, cadastro)
+├── static/                # CSS, JavaScript e imagens
+├── docs/                  # Modelagem, arquitetura, protótipos e plano de integração
+├── fotos_testes/          # Evidências dos testes manuais
+└── images/                # Figuras da documentação
 ```
  
 | Diretório / arquivo | Função |
 | --- | --- |
-| `README.md` | Apresentação do projeto, objetivos, tecnologias e instruções de uso |
-| `.env.example` | Lista das variáveis necessárias, sem credenciais reais |
+| `adote_app/` | Configurações gerais e rotas principais |
+| `contas/`, `animais/`, `tutores/`, `saude/` | Apps Django: cada um com `models.py`, `views.py`, `urls.py`, `templates/` e `tests.py` |
+| `*/services.py` | Comunicação com as APIs externas (ViaCEP, Dog API, Cat API), com timeout e tratamento de erro |
+| `animais/serializers.py`, `animais/api.py` | API REST pública |
+| `templates/`, `static/` | Layout comum e identidade visual |
 | `docs/` | Artefatos de análise e modelagem |
-| `docs/prototipos/` | Identidade visual, wireframes e protótipos de telas |
-| `docs/planejamento/` | Cronograma e divisão de tarefas entre a equipe |
-| `docs/seguranca/` | Relatórios SAST e DAST |
-| `images/` | Figuras da documentação geral do repositório |
-| `src/` | Código-fonte organizado por app Django |
-| `tests/` | Casos de teste e evidências de verificação |
-| `scripts/` | Automação de ambiente e execução |
- 
+| `fotos_testes/` | Prints dos testes manuais |
+
 ---
- 
+
 ## 7. Participantes
  
 | Nome | Matrícula | Função no projeto |
@@ -230,18 +223,20 @@ source venv/bin/activate  # Windows: venv\Scripts\activate
 # 3. Instalar dependências
 pip install -r requirements.txt
  
-# 4. Configurar variáveis de ambiente
-cp .env.example .env
-# edite o arquivo .env com as credenciais locais
+# 4. Configurar variáveis de ambiente (opcional em desenvolvimento)
+# veja .env.example; no Windows: setx DOG_API_KEY "sua_chave"
  
-# 5. Aplicar migrations
+# 5. Criar as tabelas e os perfis Abrigo e Tutor
 python manage.py migrate
  
-# 6. Executar a aplicação
+# 6. (Opcional) Criar um administrador para o /admin
+python manage.py createsuperuser
+ 
+# 7. Executar a aplicação
 python manage.py runserver
 ```
  
-**Acesso local:** http://localhost:8000
+**Acesso local:** http://localhost:8000 · Para cadastrar animais ou vacinas, crie uma conta em "Criar conta" escolhendo o perfil Abrigo ou Tutor.
  
 ### Implantação
  
@@ -254,13 +249,12 @@ python manage.py runserver
  
 | Variável | Obrigatória | Descrição | Exemplo |
 | --- | --- | --- | --- |
-| `SECRET_KEY` | Sim | Chave de segurança do Django | `[gerar localmente]` |
-| `DEBUG` | Sim | Modo de depuração (deve ser `False` em produção) | `False` |
-| `ALLOWED_HOSTS` | Sim | Hosts autorizados a servir a aplicação | `petmatch.exemplo.com` |
-| `DATABASE_URL` | Sim | Conexão com o banco de dados | `postgresql://user:senha@localhost:5432/petmatch` |
-| `VIACEP_BASE_URL` | Não | URL-base da ViaCEP (caso configurável) | `https://viacep.com.br` |
-| `DOG_API_KEY` / `CAT_API_KEY` | Depende da API | Chave de acesso à Dog API / Cat API, se exigida | `[gerar na plataforma da API]` |
- 
+| `DJANGO_SECRET_KEY` | Em produção | Chave de segurança do Django (há um valor só para desenvolvimento) | `[gerar localmente]` |
+| `DJANGO_DEBUG` | Em produção | `True` em desenvolvimento, `False` em produção | `False` |
+| `DJANGO_ALLOWED_HOSTS` | Em produção | Hosts autorizados, separados por vírgula | `adoteanim.exemplo.com` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Em produção com HTTPS | Origens confiáveis para formulários | `https://adoteanim.exemplo.com` |
+| `DOG_API_KEY` / `CAT_API_KEY` | Para listar raças | Chave gratuita da Dog API / Cat API | `[gerar na plataforma da API]` |
+
 Credenciais reais devem ficar apenas no arquivo `.env` (não versionado).
  
 ---
@@ -274,10 +268,10 @@ python manage.py test
 | Tipo | Ferramenta | O que verifica |
 | --- | --- | --- |
 | Unitários | Django Test Runner (`unittest`) e `unittest.mock` | Regras de negócio isoladas (ex.: cálculo de vacinas pendentes) |
-| Integração | Django Test Client | API própria e integração com banco de dados |
+| Integração | Django Test Client | API própria, telas, permissões por perfil e integração com banco de dados |
 | Manuais | Checklist em `docs/` | Fluxos principais: cadastro, busca, relatório, integração externa |
  
-**Cobertura atual:** 38 testes automatizados, todos passando (porcentagem de cobertura não medida).
+**Cobertura atual:** 67 testes automatizados, todos passando (porcentagem de cobertura não medida).
  
 ---
  
@@ -335,7 +329,8 @@ Use mensagens curtas e no imperativo, por exemplo:
  
 | Versão | Data | Descrição |
 | --- | --- | --- |
-| `0.1.0` | [PREENCHER] | Estrutura inicial do repositório e documentação da Fase 1 |
+| `0.2.0` | 06/12/2026 | API REST própria, login e perfis, abrigos, adoções, consultas, busca na tela e identidade visual |
+| `0.1.0` | 04/10/2026 | Estrutura inicial do repositório e documentação da Fase 1 |
  
 ---
  
@@ -343,17 +338,23 @@ Use mensagens curtas e no imperativo, por exemplo:
  
 ### Problemas conhecidos
  
-- [PREENCHER conforme o desenvolvimento avança]
+- A Dog API e a Cat API exigem chave gratuita para listar raças; sem ela, o sistema mostra a mensagem de erro e permite digitar a raça manualmente.
+- Os perfis controlam *o que* cada usuário pode fazer, mas ainda não *de quem* são os dados (um abrigo pode editar animais de outro abrigo).
+- O arquivo `db.sqlite3` ainda está versionado no repositório.
+
 ### Roadmap
  
-- [ ] Implementar autenticação de tutores e ONGs/abrigos
-- [ ] Implementar API REST própria (`GET /api/animais`)
-- [ ] Integrar ViaCEP no cadastro de tutores/abrigos
-- [ ] Integrar Dog API / Cat API no cadastro de animais
+- [x] Implementar autenticação de tutores e ONGs/abrigos
+- [x] Implementar API REST própria (`GET /api/animais/`)
+- [x] Integrar ViaCEP no cadastro de tutores/abrigos
+- [x] Integrar Dog API / Cat API no cadastro de animais
+- [ ] Vincular cada conta ao seu abrigo/tutor (cada um edita só os próprios dados)
+- [ ] Trocar SQLite por PostgreSQL em produção
 - [ ] Executar e documentar análises SAST e DAST
 - [ ] Publicar aplicação com HTTPS
+
 ---
- 
+
 ## 15. Licença, referências e contato
  
 **Licença:** Uso exclusivamente acadêmico

@@ -3,3 +3,7 @@ venv_teste/
 __pycache__/
 *.pyc
 .env
+
+# backups locais do banco
+*.backup
+staticfiles/

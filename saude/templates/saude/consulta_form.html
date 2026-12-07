@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block titulo %}Consulta{% endblock %}
+{% block conteudo %}
+    {% url 'saude:consulta_list' as voltar %}
+    {% include "formulario.html" with titulo="Registro de consulta" voltar=voltar %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{# Trecho reaproveitado por todas as telas de exclusão. Recebe a variável "voltar". #}
+<div class="cartao">
+    <h1>Excluir "{{ object }}"?</h1>
+    <p>Essa ação não pode ser desfeita.</p>
+    <form method="post" class="acoes">
+        {% csrf_token %}
+        <button type="submit" class="botao perigo">Sim, excluir</button>
+        <a class="botao leve" href="{{ voltar }}">Cancelar</a>
+    </form>
+</div>

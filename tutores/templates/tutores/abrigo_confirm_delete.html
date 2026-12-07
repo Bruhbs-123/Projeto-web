@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block titulo %}Excluir abrigo{% endblock %}
+{% block conteudo %}
+    {% url 'abrigo-list' as voltar %}
+    {% include "confirmar_exclusao.html" with voltar=voltar %}
+{% endblock %}

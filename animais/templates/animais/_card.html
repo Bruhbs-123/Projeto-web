@@ -1,0 +1,18 @@
+{# Card de um animal. Usado na página inicial e na busca. Espera a variável "animal". #}
+<article class="card-animal">
+    {% if animal.foto_url %}
+        <img src="{{ animal.foto_url }}" alt="Foto de {{ animal.nome }}" loading="lazy">
+    {% else %}
+        <div class="sem-foto" aria-hidden="true">🐾</div>
+    {% endif %}
+    <div class="corpo">
+        <h3>{{ animal.nome }}</h3>
+        <span class="etiqueta {{ animal.status }}">{{ animal.get_status_display }}</span>
+        <p>{{ animal.get_especie_display }}{% if animal.raca %} · {{ animal.raca }}{% endif %}<br>
+           {{ animal.get_porte_display }} · {{ animal.idade }} ano{{ animal.idade|pluralize }}<br>
+           {% if animal.abrigo %}{{ animal.abrigo }}{% endif %}</p>
+    </div>
+    <div class="rodape-card">
+        <a class="botao pequeno" href="{% url 'animal-detail' animal.pk %}">Ver ficha</a>
+    </div>
+</article>

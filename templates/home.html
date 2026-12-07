@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Início{% endblock %}
+{% block conteudo %}
+<section class="destaque">
+    <div>
+        <h1>Adoção com informação. Cuidado com propósito.</h1>
+        <p>O adote.anim reúne, num só lugar, animais esperando um lar e o acompanhamento da saúde de quem já foi adotado.</p>
+        <div class="numeros">
+            <div class="numero"><strong>{{ total_disponiveis }}</strong> disponíveis para adoção</div>
+            <div class="numero"><strong>{{ total_adotados }}</strong> já adotados</div>
+        </div>
+        <div class="acoes">
+            <a class="botao" href="{% url 'animal-list' %}">Encontrar um pet</a>
+            {% if not user.is_authenticated %}
+                <a class="botao secundario" href="{% url 'cadastro' %}">Sou abrigo ou tutor</a>
+            {% endif %}
+        </div>
+    </div>
+    <img src="{% static 'img/logo.png' %}" alt="">
+</section>
+
+<h2>Esperando um lar</h2>
+{% if destaques %}
+    <div class="grade">
+        {% for animal in destaques %}
+            {% include "animais/_card.html" %}
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="vazio">Nenhum animal disponível no momento.</p>
+{% endif %}
+
+<h2>Como funciona</h2>
+<div class="grade">
+    <div class="cartao"><h3>Abrigos</h3><p>ONGs e protetores cadastram os animais. A raça e a foto são sugeridas automaticamente.</p></div>
+    <div class="cartao"><h3>Adotantes</h3><p>Qualquer pessoa busca por espécie, porte, idade e região, sem precisar de conta.</p></div>
+    <div class="cartao"><h3>Tutores</h3><p>Depois da adoção, o tutor registra vacinas e consultas e vê as doses pendentes.</p></div>
+    <div class="cartao"><h3>Sites parceiros</h3><p>A lista de animais disponíveis também sai em JSON pela API pública <code>/api/animais/</code>.</p></div>
+</div>
+{% endblock %}

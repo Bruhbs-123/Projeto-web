@@ -1,32 +1,83 @@
 from datetime import date
 
+from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import reverse_lazy
-from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from . import services
-from .models import Animal
+from .filtros import filtrar_animais
+from .forms import AdocaoForm, AnimalForm
+from .models import Adocao, Animal
 
-CAMPOS = ["nome", "especie", "raca", "idade", "porte", "descricao",
-          "cep", "foto_url", "tutor", "disponivel_adocao", "data_adocao"]
 
 class AnimalListView(ListView):
+    """Tela de busca: qualquer pessoa pode ver e filtrar."""
+
+    model = Animal
+    paginate_by = 12
+
+    def get_queryset(self):
+        animais = Animal.objects.select_related("abrigo").order_by("-id")
+        status = self.request.GET.get("status", "disponivel")
+        if status != "todos":
+            animais = animais.filter(status=status)
+        return filtrar_animais(animais, self.request.GET)
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["filtros"] = self.request.GET
+        contexto["status_atual"] = self.request.GET.get("status", "disponivel")
+        contexto["especies"] = Animal.ESPECIE_CHOICES
+        contexto["portes"] = Animal.PORTE_CHOICES
+        contexto["status_opcoes"] = Animal.STATUS_CHOICES
+        return contexto
+
+
+class AnimalDetailView(DetailView):
+    """Ficha do animal, com histórico de vacinas e consultas."""
+
     model = Animal
 
-class AnimalCreateView(CreateView):
+
+class AnimalCreateView(PermissionRequiredMixin, CreateView):
+    permission_required = "animais.add_animal"
     model = Animal
-    fields = CAMPOS
+    form_class = AnimalForm
     success_url = reverse_lazy("animal-list")
 
-class AnimalUpdateView(UpdateView):
+
+class AnimalUpdateView(PermissionRequiredMixin, UpdateView):
+    permission_required = "animais.change_animal"
     model = Animal
-    fields = CAMPOS
+    form_class = AnimalForm
     success_url = reverse_lazy("animal-list")
 
-class AnimalDeleteView(DeleteView):
+
+class AnimalDeleteView(PermissionRequiredMixin, DeleteView):
+    permission_required = "animais.delete_animal"
     model = Animal
     success_url = reverse_lazy("animal-list")
+
+
+class AdocaoListView(ListView):
+    model = Adocao
+    context_object_name = "adocoes"
+
+    def get_queryset(self):
+        return Adocao.objects.select_related("animal", "tutor").order_by("-data")
+
+
+class AdocaoCreateView(PermissionRequiredMixin, CreateView):
+    permission_required = "animais.add_adocao"
+    model = Adocao
+    form_class = AdocaoForm
+    success_url = reverse_lazy("adocao-list")
+
+    def get_initial(self):
+        # Vindo da ficha do animal (?animal=3), o animal já aparece escolhido.
+        return {"animal": self.request.GET.get("animal")}
 
 
 def racas(request, especie):
@@ -58,15 +109,15 @@ def relatorio_adocoes(request):
         ano, mes = hoje.year, hoje.month
         mes_texto = hoje.strftime("%Y-%m")
 
-    adotados = (
-        Animal.objects
-        .filter(data_adocao__year=ano, data_adocao__month=mes)
-        .select_related("tutor")
-        .order_by("data_adocao")
+    adocoes = (
+        Adocao.objects
+        .filter(data__year=ano, data__month=mes)
+        .select_related("animal", "tutor")
+        .order_by("data")
     )
 
     return render(request, "animais/relatorio_adocoes.html", {
-        "adotados": adotados,
+        "adocoes": adocoes,
         "mes_texto": mes_texto,
         "ano": ano,
         "mes": mes,

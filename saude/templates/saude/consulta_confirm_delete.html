@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block titulo %}Excluir consulta{% endblock %}
+{% block conteudo %}
+    {% url 'saude:consulta_list' as voltar %}
+    {% include "confirmar_exclusao.html" with voltar=voltar %}
+{% endblock %}

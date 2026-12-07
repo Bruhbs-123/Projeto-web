@@ -1,24 +1,25 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <title>Tutores</title>
-</head>
-<body>
+{% extends "base.html" %}
+{% block titulo %}Tutores{% endblock %}
+{% block conteudo %}
+<div class="cabecalho-pagina">
     <h1>Tutores</h1>
-
-    <a href="{% url 'tutor-create' %}">Novo tutor</a>
-
-    <ul>
+    {% if perms.tutores.add_tutor %}<a class="botao" href="{% url 'tutor-create' %}">Novo tutor</a>{% endif %}
+</div>
+<div class="tabela-wrap">
+<table>
+    <tr><th>Nome</th><th>Endereço</th><th>Ações</th></tr>
     {% for t in object_list %}
-        <li>
-            {{ t }} -
-            <a href="{% url 'tutor-update' t.pk %}">editar</a> |
-            <a href="{% url 'tutor-delete' t.pk %}">excluir</a>
-        </li>
+        <tr>
+            <td>{{ t.nome }}</td>
+            <td>{{ t.endereco|default:"-" }}</td>
+            <td>
+                {% if perms.tutores.change_tutor %}<a href="{% url 'tutor-update' t.pk %}">Editar</a>{% endif %}
+                {% if perms.tutores.delete_tutor %}<a href="{% url 'tutor-delete' t.pk %}">Excluir</a>{% endif %}
+            </td>
+        </tr>
     {% empty %}
-        <li>Nenhum tutor cadastrado.</li>
+        <tr><td colspan="3">Nenhum tutor cadastrado.</td></tr>
     {% endfor %}
-    </ul>
-</body>
-</html>
+</table>
+</div>
+{% endblock %}

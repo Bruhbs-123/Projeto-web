@@ -33,7 +33,7 @@ def _get(especie, caminho, params=None):
     except requests.exceptions.RequestException:
         raise ErroAPI('Não foi possível conectar à API.')
 
-    if resposta.status_code == 401:
+    if resposta.status_code in (401, 403):
         raise ErroAPI('Chave da API inválida ou ausente.')
     if resposta.status_code == 429:
         raise ErroAPI('Limite de requisições da API atingido. Tente mais tarde.')
