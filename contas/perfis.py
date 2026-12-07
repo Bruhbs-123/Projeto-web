@@ -15,7 +15,7 @@ from django.contrib.auth.models import Group, Permission
 PERFIS = {
     'Abrigo': [
         'animais.add_animal', 'animais.change_animal', 'animais.delete_animal',
-        'animais.add_adocao',
+        'animais.add_adocao', 'animais.view_adocao',  # view_adocao: relatório de adoções
         'tutores.add_abrigo', 'tutores.change_abrigo', 'tutores.delete_abrigo',
         'tutores.add_tutor', 'tutores.change_tutor',
         'saude.add_historicovacina', 'saude.change_historicovacina', 'saude.delete_historicovacina',

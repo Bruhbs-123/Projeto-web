@@ -1,8 +1,10 @@
+import csv
 from datetime import date
 
 from contas.mensagens import MensagensMixin
+from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import PermissionRequiredMixin
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
@@ -141,6 +143,10 @@ def foto(request, especie, raca_id):
     return JsonResponse({"foto_url": url})
 
 
+# O relatório mostra o nome dos tutores (dado pessoal): só abrigo e administrador.
+# Visitante vai para o login; quem está logado sem permissão (tutor) recebe 403.
+@login_required
+@permission_required("animais.view_adocao", raise_exception=True)
 def relatorio_adocoes(request):
     hoje = date.today()
     mes_texto = request.GET.get("mes", hoje.strftime("%Y-%m"))
@@ -159,9 +165,31 @@ def relatorio_adocoes(request):
         .order_by("data")
     )
 
+    if request.GET.get("formato") == "csv":
+        return relatorio_adocoes_csv(adocoes, mes_texto)
+
     return render(request, "animais/relatorio_adocoes.html", {
         "adocoes": adocoes,
         "mes_texto": mes_texto,
         "ano": ano,
         "mes": mes,
     })
+
+
+def relatorio_adocoes_csv(adocoes, mes_texto):
+    """Exporta o relatório em CSV, para abrir no Excel ou no Google Planilhas."""
+    resposta = HttpResponse(content_type="text/csv; charset=utf-8")
+    resposta["Content-Disposition"] = f'attachment; filename="adocoes-{mes_texto}.csv"'
+    resposta.write("\ufeff")  # marca de UTF-8: faz o Excel mostrar os acentos certos
+
+    planilha = csv.writer(resposta, delimiter=";")  # ";" é o separador do Excel em português
+    planilha.writerow(["Animal", "Espécie", "Raça", "Tutor", "Data da adoção"])
+    for adocao in adocoes:
+        planilha.writerow([
+            adocao.animal.nome,
+            adocao.animal.get_especie_display(),
+            adocao.animal.raca or "-",
+            adocao.tutor.nome,
+            adocao.data.strftime("%d/%m/%Y"),
+        ])
+    return resposta

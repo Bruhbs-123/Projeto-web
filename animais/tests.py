@@ -116,6 +116,28 @@ class EndpointsTests(TestCase):
 
 
 class RelatorioAdocoesTests(TestCase):
+    def setUp(self):
+        # o relatório mostra nomes de tutores: só abrigo e administrador podem ver
+        self.client.force_login(usuario_com_perfil('Abrigo'))
+
+    def test_visitante_vai_para_o_login(self):
+        self.client.logout()
+        for sufixo in ['', '?formato=csv']:
+            resposta = self.client.get(reverse('animal-relatorio-adocoes') + sufixo)
+            self.assertEqual(resposta.status_code, 302)
+            self.assertIn(reverse('login'), resposta['Location'])
+
+    def test_tutor_nao_pode_ver_nem_baixar(self):
+        self.client.force_login(usuario_com_perfil('Tutor'))
+        for sufixo in ['', '?formato=csv']:
+            resposta = self.client.get(reverse('animal-relatorio-adocoes') + sufixo)
+            self.assertEqual(resposta.status_code, 403)
+
+    def test_link_do_relatorio_so_aparece_para_quem_pode(self):
+        self.assertContains(self.client.get(reverse('adocao-list')), 'Relatório do mês')
+        self.client.logout()
+        self.assertNotContains(self.client.get(reverse('adocao-list')), 'Relatório do mês')
+
     def test_mostra_so_adocoes_do_mes_atual(self):
         hoje = date.today()
         mes_passado = hoje.replace(day=1) - timedelta(days=1)
@@ -134,6 +156,25 @@ class RelatorioAdocoesTests(TestCase):
         resposta = self.client.get(reverse('animal-relatorio-adocoes') + '?mes=abc')
         self.assertEqual(resposta.status_code, 200)
 
+    def test_pagina_tem_botoes_de_imprimir_e_exportar(self):
+        resposta = self.client.get(reverse('animal-relatorio-adocoes') + '?mes=2026-11')
+        self.assertContains(resposta, 'window.print()')
+        self.assertContains(resposta, '?mes=2026-11&amp;formato=csv')
+
+    def test_exporta_csv_do_mes_escolhido(self):
+        tutor = Tutor.objects.create(nome='Ana', email='ana@exemplo.com', telefone='1')
+        Adocao.objects.create(animal=criar_animal(nome='Pipoca', raca='Vira-lata'), tutor=tutor, data=date(2026, 11, 5))
+        Adocao.objects.create(animal=criar_animal(nome='OutroMes'), tutor=tutor, data=date(2026, 10, 5))
+
+        resposta = self.client.get(reverse('animal-relatorio-adocoes') + '?mes=2026-11&formato=csv')
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta['Content-Type'], 'text/csv; charset=utf-8')
+        self.assertIn('adocoes-2026-11.csv', resposta['Content-Disposition'])
+        linhas = resposta.content.decode('utf-8-sig').splitlines()
+        self.assertEqual(linhas[0], 'Animal;Espécie;Raça;Tutor;Data da adoção')
+        self.assertEqual(linhas[1:], ['Pipoca;Cachorro;Vira-lata;Ana;05/11/2026'])
+
 
 class ApiAnimaisTests(TestCase):
     def setUp(self):
@@ -147,26 +188,52 @@ class ApiAnimaisTests(TestCase):
         return [a['nome'] for a in resposta.json()['results']]
 
     def test_lista_so_disponiveis(self):
-        self.assertEqual(self.nomes('/api/animais/'), ['Rex', 'Mimi'])
+        self.assertEqual(self.nomes('/api/v1/animais/'), ['Rex', 'Mimi'])
 
     def test_filtros(self):
-        self.assertEqual(self.nomes('/api/animais/?especie=gato'), ['Mimi'])
-        self.assertEqual(self.nomes('/api/animais/?porte=g'), ['Rex'])
-        self.assertEqual(self.nomes('/api/animais/?idade_max=2'), ['Mimi'])
+        self.assertEqual(self.nomes('/api/v1/animais/?especie=gato'), ['Mimi'])
+        self.assertEqual(self.nomes('/api/v1/animais/?porte=g'), ['Rex'])
+        self.assertEqual(self.nomes('/api/v1/animais/?idade_max=2'), ['Mimi'])
 
     def test_detalhe(self):
         rex = Animal.objects.get(nome='Rex')
-        resposta = self.client.get(f'/api/animais/{rex.pk}/')
+        resposta = self.client.get(f'/api/v1/animais/{rex.pk}/')
         self.assertEqual(resposta.status_code, 200)
         self.assertEqual(resposta.json()['porte_nome'], 'Grande')
 
     def test_detalhe_de_adotado_retorna_404(self):
         adotado = Animal.objects.get(nome='Adotado')
-        self.assertEqual(self.client.get(f'/api/animais/{adotado.pk}/').status_code, 404)
+        self.assertEqual(self.client.get(f'/api/v1/animais/{adotado.pk}/').status_code, 404)
 
     def test_api_e_somente_leitura(self):
-        resposta = self.client.post('/api/animais/', {'nome': 'X'})
+        resposta = self.client.post('/api/v1/animais/', {'nome': 'X'})
         self.assertEqual(resposta.status_code, 405)
+
+    def test_animal_sem_abrigo_vem_com_abrigo_nome_nulo(self):
+        rex = Animal.objects.get(nome='Rex')
+        self.assertIsNone(self.client.get(f'/api/v1/animais/{rex.pk}/').json()['abrigo_nome'])
+
+
+class DocumentacaoApiTests(TestCase):
+    def test_schema_openapi_descreve_rotas_e_filtros(self):
+        resposta = self.client.get(reverse('api-schema'), {'format': 'json'})
+        self.assertEqual(resposta.status_code, 200)
+        schema = resposta.json()
+        self.assertEqual(schema['info']['version'], '1.0.0')
+        self.assertIn('/api/v1/animais/', schema['paths'])
+        self.assertIn('/api/v1/animais/{id}/', schema['paths'])
+        filtros = [p['name'] for p in schema['paths']['/api/v1/animais/']['get']['parameters']]
+        for nome in ['especie', 'porte', 'idade_max', 'cep', 'abrigo', 'page']:
+            self.assertIn(nome, filtros)
+        # a API é só de leitura: a documentação não pode oferecer POST, PUT ou DELETE
+        self.assertEqual(list(schema['paths']['/api/v1/animais/']), ['get'])
+
+    def test_paginas_de_documentacao_abrem(self):
+        self.assertEqual(self.client.get(reverse('api-docs')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('api-redoc')).status_code, 200)
+
+    def test_endereco_api_leva_para_a_documentacao(self):
+        self.assertRedirects(self.client.get('/api/'), reverse('api-docs'))
 
 
 def usuario_com_perfil(perfil, nome=None):

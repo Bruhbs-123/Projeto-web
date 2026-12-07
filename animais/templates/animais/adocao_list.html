@@ -4,7 +4,7 @@
 <div class="cabecalho-pagina">
     <h1>Adoções</h1>
     <div class="acoes">
-        <a class="botao leve" href="{% url 'animal-relatorio-adocoes' %}">Relatório do mês</a>
+        {% if perms.animais.view_adocao %}<a class="botao leve" href="{% url 'animal-relatorio-adocoes' %}">Relatório do mês</a>{% endif %}
         {% if perms.animais.add_adocao %}<a class="botao" href="{% url 'adocao-create' %}">Registrar adoção</a>{% endif %}
     </div>
 </div>

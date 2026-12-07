@@ -262,3 +262,14 @@ th { background: var(--off-white); color: var(--marrom); }
     .destaque h1 { font-size: 1.5rem; }
     .menu { gap: 4px 12px; font-size: 0.95rem; }
 }
+
+/* Impressão (relatórios): só o conteúdo, sem menu, rodapé, botões e filtros */
+.so-impressao { display: none; }
+@media print {
+    .barra-demo, .topo, .rodape, .mensagens, .nao-imprimir { display: none !important; }
+    .so-impressao { display: block; color: #555; font-size: 0.85rem; }
+    body { background: #fff; }
+    main.container { max-width: none; padding: 0; }
+    table { border: 1px solid #ccc; }
+    th { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

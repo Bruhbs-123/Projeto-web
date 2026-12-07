@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'drf_spectacular',  # documentação da API (OpenAPI / Swagger)
     'animais',
     'tutores',
     'saude',
@@ -157,3 +158,19 @@ MAILERS = {
 # Chaves das APIs externas (nunca escrever a chave aqui)
 DOG_API_KEY = os.environ.get('DOG_API_KEY', '')
 CAT_API_KEY = os.environ.get('CAT_API_KEY', '')
+
+
+# API REST (Django REST Framework) e sua documentação (drf-spectacular)
+REST_FRAMEWORK = {
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'API adote.anim',
+    'DESCRIPTION': (
+        'API pública e somente leitura com os animais disponíveis para adoção no adote.anim. '
+        'Não exige autenticação. Dados pessoais de tutores não são expostos.'
+    ),
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}

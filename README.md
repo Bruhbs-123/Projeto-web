@@ -73,9 +73,9 @@ O problema que o projeto ataca é a dispersão de informações sobre animais pa
 | Histórico de vacinas e consultas | Registro e consulta do histórico de saúde de cada animal, com validação de datas | Implementada |
 | Registro de adoções | Vincula animal e tutor; o animal passa automaticamente para "Adotado" | Implementada |
 | Busca de animais | Filtro por espécie, porte, idade, situação e região (CEP), na tela e na API | Implementada |
-| Relatório de adoções | Animais adotados no mês, com filtro de mês | Implementada |
+| Relatório de adoções | Animais adotados no mês, com filtro de mês; imprimível (ou salvo em PDF) e exportável em CSV. Só abrigo e administrador (mostra nomes de tutores) | Implementada |
 | Relatório de vacinas pendentes | Calendário de vacinas a vencer e atrasadas | Implementada |
-| API REST própria | Endpoint público somente leitura (`GET /api/animais/`), com filtros e paginação | Implementada |
+| API REST própria | Endpoint público somente leitura (`GET /api/v1/animais/`), com filtros, paginação e documentação Swagger | Implementada |
 | Importação de dados de raça | Consumo da Dog API / Cat API ao cadastrar um animal | Implementada (exige chave gratuita) |
 | Login e perfis de acesso | Cadastro de conta com perfil Abrigo ou Tutor; cada perfil só altera o que lhe cabe | Implementada |
 | Privacidade por posse do animal | O abrigo só edita os próprios animais; vacinas e consultas só aparecem para quem cuida do animal (o abrigo antes da adoção, o tutor depois); a lista de tutores (dados pessoais) só aparece para abrigos, e cada tutor vê só o próprio cadastro | Implementada |
@@ -121,6 +121,7 @@ O problema que o projeto ataca é a dispersão de informações sobre animais pa
 | Linguagem | Python | 3.12 ou superior |
 | Backend | Django | 6.1.1 |
 | API REST | Django REST Framework | 3.18.1 |
+| Documentação da API | drf-spectacular (OpenAPI 3, Swagger e Redoc) | 0.30.0 |
 | Banco de dados | SQLite (desenvolvimento) | embutido no Python |
 | Frontend | Templates Django + HTML5, CSS3 e JavaScript (Fetch API) | — |
 | Testes | Django Test Runner (`unittest`) e `unittest.mock` | embutidos no Django e no Python |
@@ -148,14 +149,21 @@ A solução segue uma arquitetura em camadas típica de aplicações Django: apr
 - Integração com a Dog API / Cat API no cadastro de animais, para sugerir dados e fotos de raça.
 ### Endpoints principais
  
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `GET` | `/api/animais/` | Lista os animais disponíveis para adoção (10 por página) |
-| `GET` | `/api/animais/{id}/` | Detalhes de um animal disponível |
+URL-base: `/api/v1/` (versão 1.0.0). Não exige autenticação.
+
+| Método | Rota | Descrição | Respostas |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/animais/` | Lista os animais disponíveis para adoção (10 por página, `?page=2` para a próxima) | `200` |
+| `GET` | `/api/v1/animais/{id}/` | Detalhes de um animal disponível | `200`; `404` se não existe ou não está disponível |
+| `POST`, `PUT`, `PATCH`, `DELETE` | qualquer rota | Não permitidos (API somente leitura) | `405` |
 
 A API é **somente leitura**: cadastro, edição e exclusão são feitos pelas telas do sistema, com login. Filtros opcionais: `?especie=gato`, `?porte=P`, `?idade_max=3`, `?cep=70000000` (mesma região pelos 5 primeiros dígitos), `?abrigo=1` (animais de um abrigo). Os filtros podem ser combinados. O tutor não é exposto na API, para proteger dados pessoais.
 
-Documentação navegável da API: abrir `http://localhost:8000/api/` no navegador (página gerada pelo Django REST Framework).
+**Documentação da API (OpenAPI 3, gerada pelo drf-spectacular a partir do código):**
+
+- Swagger (testar as rotas no navegador): `/api/v1/docs/` (o endereço `/api/` leva para ela)
+- Redoc (leitura): `/api/v1/redoc/`
+- Arquivo OpenAPI: `/api/v1/schema/` (YAML; `?format=json` para JSON)
  
 ---
  
@@ -284,7 +292,7 @@ python manage.py test
 | Integração | Django Test Client | API própria, telas, permissões por perfil, regra de posse do animal e integração com banco de dados |
 | Manuais | Checklist em `docs/` | Fluxos principais: cadastro, busca, relatório, integração externa |
  
-**Cobertura atual:** 88 testes automatizados, todos passando (porcentagem de cobertura não medida).
+**Cobertura atual:** 97 testes automatizados, todos passando (porcentagem de cobertura não medida).
  
 ---
  
@@ -358,7 +366,7 @@ Use mensagens curtas e no imperativo, por exemplo:
 ### Roadmap
  
 - [x] Implementar autenticação de tutores e ONGs/abrigos
-- [x] Implementar API REST própria (`GET /api/animais/`)
+- [x] Implementar API REST própria (`GET /api/v1/animais/`) com documentação Swagger
 - [x] Integrar ViaCEP no cadastro de tutores/abrigos
 - [x] Integrar Dog API / Cat API no cadastro de animais
 - [ ] Vincular cada conta ao seu abrigo/tutor (cada um edita só os próprios dados)

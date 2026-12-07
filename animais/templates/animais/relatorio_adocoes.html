@@ -3,10 +3,13 @@
 {% block conteudo %}
 <h1>Animais adotados em {{ mes|stringformat:"02d" }}/{{ ano }}</h1>
 
-<form method="get" class="acoes">
+<form method="get" class="acoes nao-imprimir">
     <label for="mes" style="margin:0">Mês:</label>
     <input type="month" id="mes" name="mes" value="{{ mes_texto }}" style="max-width:200px">
     <button type="submit">Filtrar</button>
+    {# Exportar: imprimir (ou salvar como PDF pela janela de impressão) e baixar em CSV #}
+    <button type="button" class="leve" onclick="window.print()">Imprimir / salvar PDF</button>
+    <a class="botao leve" href="?mes={{ mes_texto }}&amp;formato=csv">Baixar CSV (Excel)</a>
 </form>
 
 <p>Total de adoções no mês: <strong>{{ adocoes|length }}</strong></p>
@@ -28,5 +31,7 @@
 </table>
 </div>
 
-<p><a href="{% url 'adocao-list' %}">Voltar para adoções</a></p>
+<p class="so-impressao">Gerado em {% now "d/m/Y H:i" %} · adote.anim</p>
+
+<p class="nao-imprimir"><a href="{% url 'adocao-list' %}">Voltar para adoções</a></p>
 {% endblock %}
