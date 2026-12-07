@@ -3,8 +3,10 @@ venv_teste/
 __pycache__/
 *.pyc
 .env
+*.log
 
-# backups locais do banco
+# banco local (cada máquina tem o seu; no servidor, o migrate cria)
+db.sqlite3
 *.backup
 staticfiles/
 

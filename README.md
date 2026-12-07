@@ -108,11 +108,7 @@ O problema que o projeto ataca é a dispersão de informações sobre animais pa
  
 **Protótipo visual:** [Figma — Adote.anim](https://www.figma.com/design/AH6WseuknkiNPtpfBXwWO6)
 
-**Documentação da identidade visual:** [docs/prototipos/identidade-visual.md](docs/prototipos/identidade-visual.md)
-
-**Documentação dos wireframes:** [docs/prototipos/wireframes.md](docs/prototipos/wireframes.md)
-
-**Protótipos Desktop:** [docs/prototipos/desktop.md](docs/prototipos/desktop.md)
+**Documentação visual:** [identidade visual](docs/prototipos/identidade-visual/README.md) · [wireframes](docs/prototipos/wireframes/README.md) · [protótipos desktop](docs/prototipos/desktop/README.md) · [protótipos mobile](docs/prototipos/Mobile/README.md)
  
 ---
  
@@ -442,16 +438,16 @@ Este material destina-se a fins educacionais.
  
 ### Documentação complementar
  
-- Índice da pasta `docs/`: [`docs/README.pdf`](docs/README.pdf)
-- Casos de uso: [`docs/casos-de-uso/`](docs/casos-de-uso/)
-- Diagrama de arquitetura: [`docs/arquitetura/`](docs/arquitetura/)
-- Modelo de dados (ER): [`docs/banco-de-dados/`](docs/banco-de-dados/)
-- Contrato da API: [`docs/api/`](docs/api/)
-- Cronograma de planejamento: [`docs/planejamento/cronograma.docx`](docs/planejamento/cronograma.docx)
-- Identidade visual: [`docs/prototipos/identidade-visual.md`](docs/prototipos/identidade-visual.md)
-- Wireframes: [`docs/prototipos/wireframes.md`](docs/prototipos/wireframes.md)
-- Protótipos Desktop: [`docs/prototipos/desktop.md`](docs/prototipos/desktop.md)
-  
+- Documento de Visão: [`docs/Documento de visão-1.pdf`](docs/Documento%20de%20vis%C3%A3o-1.pdf)
+- Arquitetura em camadas: [`docs/Arquitetura em Camadas.pdf`](docs/Arquitetura%20em%20Camadas.pdf)
+- Modelagem (casos de uso, classes, banco de dados): [`docs/modelagem/`](docs/modelagem/)
+- Plano de integração: [`docs/plano_integração.md`](docs/plano_integra%C3%A7%C3%A3o.md)
+- Backlog: [`docs/Backlog`](docs/Backlog)
+- Casos de teste e resultados: [`docs/Testes`](docs/Testes)
+- Relatório de segurança: [`docs/Relatório de Segurança`](docs/Relat%C3%B3rio%20de%20Seguran%C3%A7a)
+- Contrato da API: documentação interativa no próprio sistema, em `/api/v1/docs/` (Swagger) e `/api/v1/redoc/`
+- Protótipos: [identidade visual](docs/prototipos/identidade-visual/README.md) · [wireframes](docs/prototipos/wireframes/README.md) · [desktop](docs/prototipos/desktop/README.md) · [mobile](docs/prototipos/Mobile/README.md)
+
 ### Referências
  
 - [PREENCHER — bibliografia consultada, documentação oficial das tecnologias usadas]
