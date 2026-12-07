@@ -1,14 +1,4 @@
-"""Filtros de busca de animais.
-
-Filtros aceitos: especie, porte, idade_max, cep e abrigo (id).
-Usado em dois lugares, para as duas buscas funcionarem igual:
-- na tela de busca (AnimalListView)
-- na API pública (AnimalViewSet)
-"""
-
-
 def filtrar_animais(animais, params):
-    """Recebe uma lista de animais (QuerySet) e os parâmetros da URL; devolve a lista filtrada."""
     especie = params.get("especie")
     if especie:
         animais = animais.filter(especie=especie)
@@ -23,7 +13,6 @@ def filtrar_animais(animais, params):
 
     cep = params.get("cep")
     if cep:
-        # Mesma região = mesmos 5 primeiros dígitos do CEP.
         animais = animais.filter(cep__startswith=cep.replace("-", "")[:5])
 
     abrigo = params.get("abrigo")

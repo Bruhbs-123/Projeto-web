@@ -21,11 +21,9 @@
             <dt>Porte e idade</dt><dd>{{ animal.get_porte_display }} · {{ animal.idade }} ano{{ animal.idade|pluralize }}</dd>
             <dt>Local (CEP)</dt><dd>{{ animal.cep }}</dd>
             <dt>Abrigo</dt><dd>{{ animal.abrigo|default:"-" }}</dd>
-            {# Nome do tutor é dado pessoal: só abrigo/admin e o próprio tutor veem (a ficha é pública). #}
             {% if animal.tutor %}{% if perms.animais.view_adocao or user.is_authenticated and animal.tutor.usuario_id == user.pk %}<dt>Tutor</dt><dd>{{ animal.tutor }}</dd>{% endif %}{% endif %}
             {% if animal.descricao %}<dt>Descrição</dt><dd>{{ animal.descricao|linebreaksbr }}</dd>{% endif %}
         </dl>
-        {# Pedido de adoção (UC06) #}
         {% if meu_pedido %}
             <p class="aviso-pedido">Você pediu para adotar {{ animal.nome }}:
                 <span class="etiqueta {{ meu_pedido.status }}">{{ meu_pedido.get_status_display }}</span>
@@ -50,7 +48,6 @@
 </div>
 
 {% if parecidos %}
-{# Fluxo alternativo 3a do UC06: o animal já está em processo, então sugerimos outros parecidos. #}
 <h2>Outros {{ animal.get_especie_display|lower }}s esperando um lar</h2>
 <div class="grade">
     {% for animal in parecidos %}{% include "animais/_card.html" %}{% endfor %}

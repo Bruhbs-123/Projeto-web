@@ -9,7 +9,6 @@ urlpatterns = [
     path("<int:pk>/excluir/", views.AnimalDeleteView.as_view(), name="animal-delete"),
     path("adocoes/", views.AdocaoListView.as_view(), name="adocao-list"),
     path("adocoes/nova/", views.AdocaoCreateView.as_view(), name="adocao-create"),
-    # Pedidos de adoção (UC06): o tutor pede pelo site e o abrigo aprova ou recusa.
     path("<int:pk>/quero-adotar/", views.solicitar_adocao, name="solicitar-adocao"),
     path("pedidos/", views.SolicitacaoListView.as_view(), name="solicitacao-list"),
     path("pedidos/<int:pk>/<str:acao>/", views.responder_solicitacao, name="solicitacao-responder"),

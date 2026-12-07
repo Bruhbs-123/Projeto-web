@@ -8,5 +8,4 @@ class ContasConfig(AppConfig):
     def ready(self):
         from .perfis import criar_perfis
 
-        # Depois de cada `python manage.py migrate`, cria os perfis Abrigo e Tutor.
         post_migrate.connect(criar_perfis, sender=self)

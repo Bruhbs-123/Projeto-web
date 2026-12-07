@@ -1,5 +1,3 @@
-{# Busca de pets: filtros, resultados e paginação. Usada na página inicial e em /animais/.
-   Os links usam request.path para continuar na mesma página em que a pessoa está. #}
 <div id="busca">
 {% if abrigo_filtrado %}
 <p class="aviso-filtro">Mostrando os animais de <strong>{{ abrigo_filtrado }}</strong>. <a href="{{ request.path }}#busca">Ver todos os abrigos</a></p>

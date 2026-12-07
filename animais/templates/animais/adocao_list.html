@@ -10,7 +10,6 @@
 </div>
 <div class="tabela-wrap">
 <table>
-    {# Tutor e observações são dados pessoais: só abrigo e administrador veem. O visitante vê quem foi adotado e quando. #}
     {% with ve_dados=perms.animais.view_adocao %}
     <tr><th>Data</th><th>Animal</th>{% if ve_dados %}<th>Tutor (adotante)</th><th>Observações</th>{% endif %}</tr>
     {% for a in adocoes %}

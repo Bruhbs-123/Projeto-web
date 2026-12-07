@@ -8,7 +8,6 @@ class Tutor(models.Model):
     telefone = models.CharField(max_length=20)
     endereco = models.CharField(max_length=255, blank=True, null=True)
     cep = models.CharField(max_length=9, blank=True, null=True)
-    # Conta de login do tutor (opcional: o abrigo pode cadastrar o adotante antes dele criar conta).
     usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
                                    null=True, blank=True, related_name='tutor')
 
@@ -20,7 +19,6 @@ class Tutor(models.Model):
 
 
 class Abrigo(models.Model):
-    """ONG ou protetor que cadastra animais para adoção."""
 
     nome = models.CharField(max_length=100)
     responsavel = models.CharField(max_length=100, blank=True, null=True)
@@ -32,7 +30,6 @@ class Abrigo(models.Model):
                                help_text="Logo ou foto do abrigo. No navegador: botão direito na imagem → "
                                          "\"Copiar endereço da imagem\".")
     descricao = models.TextField("sobre o abrigo", blank=True)
-    # Conta de login de quem administra o abrigo.
     usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
                                    null=True, blank=True, related_name='abrigo')
 

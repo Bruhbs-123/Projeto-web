@@ -142,7 +142,6 @@ class ConsultaTests(TestCase):
 
 
 class QuemCuidaDoAnimalTests(TestCase):
-    """A saúde é de quem cuida do animal: o abrigo antes da adoção, o tutor depois."""
 
     def setUp(self):
         self.conta_patas, self.patas = conta_de_abrigo('Patas')
@@ -165,7 +164,7 @@ class QuemCuidaDoAnimalTests(TestCase):
 
     def test_outro_abrigo_nao_ve_nem_edita(self):
         self.client.force_login(self.conta_miados)
-        self.assertEqual(self.nova_vacina().status_code, 200)  # volta com erro no campo animal
+        self.assertEqual(self.nova_vacina().status_code, 200)
         self.assertEqual(self.rex.vacinas.count(), 1)
         self.assertEqual(self.client.get(reverse('saude:vacina_update', args=[self.vacina.pk])).status_code, 404)
         self.assertNotContains(self.client.get(reverse('saude:vacina_list')), 'V10')
@@ -184,7 +183,7 @@ class QuemCuidaDoAnimalTests(TestCase):
 
     def test_ficha_esconde_saude_de_quem_nao_cuida(self):
         url = reverse('animal-detail', args=[self.rex.pk])
-        self.assertNotContains(self.client.get(url), 'V10')  # visitante
+        self.assertNotContains(self.client.get(url), 'V10')
         self.client.force_login(self.conta_miados)
         self.assertNotContains(self.client.get(url), 'V10')
         self.client.force_login(self.conta_patas)

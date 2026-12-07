@@ -155,7 +155,6 @@ class AbrigoTests(TestCase):
 
 
 class PrivacidadeTutoresTests(TestCase):
-    """Dados de tutores são pessoais: só abrigos veem a lista completa."""
 
     def setUp(self):
         from django.contrib.auth.models import Group, User
@@ -187,7 +186,6 @@ class PrivacidadeTutoresTests(TestCase):
         self.assertContains(resposta, 'bia@exemplo.com')
 
     def test_abrigo_so_edita_quem_ainda_nao_tem_conta(self):
-        # Bia foi cadastrada pelo abrigo (sem conta); Ana já criou a conta dela.
         self.client.force_login(self.conta_abrigo)
         self.assertEqual(self.client.get(reverse('tutor-update', args=[self.bia.pk])).status_code, 200)
         self.assertEqual(self.client.get(reverse('tutor-update', args=[self.ana.pk])).status_code, 404)
@@ -208,7 +206,6 @@ class PrivacidadeTutoresTests(TestCase):
 
 
 class CadastrarAdotanteNaAdocaoTests(TestCase):
-    """O abrigo cadastra o adotante a partir da tela de adoção e volta para ela."""
 
     def setUp(self):
         from django.contrib.auth.models import Group, User

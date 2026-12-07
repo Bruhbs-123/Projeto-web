@@ -19,7 +19,6 @@
             <td>{{ t.email }}<br>{{ t.telefone }}</td>
             <td>{{ t.endereco|default:"-" }}</td>
             <td>
-                {# Mesma regra do TutoresEditaveisMixin: admin, o próprio tutor, ou abrigo para quem ainda não tem conta. #}
                 {% if user.is_superuser or t.usuario_id == user.pk or not t.usuario_id %}
                     {% if perms.tutores.change_tutor %}<a href="{% url 'tutor-update' t.pk %}">Editar</a>{% endif %}
                     {% if perms.tutores.delete_tutor %}<a href="{% url 'tutor-delete' t.pk %}">Excluir</a>{% endif %}

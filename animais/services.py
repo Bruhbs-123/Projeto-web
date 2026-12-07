@@ -10,7 +10,7 @@ APIS = {
 
 
 class ErroAPI(Exception):
-    """Erro ao consultar a Dog API ou a Cat API."""
+    pass
 
 
 def _get(especie, caminho, params=None):

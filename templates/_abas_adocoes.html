@@ -1,4 +1,3 @@
-{# Abas internas da seção "Adoções" do abrigo. Para visitante e tutor, não aparecem. #}
 {% if user.abrigo or user.is_superuser %}
 <nav class="abas" aria-label="Adoções">
     <a href="{% url 'solicitacao-list' %}" {% if ABA == 'solicitacao-list' %}class="ativo" aria-current="page"{% endif %}>Pedidos{% if PEDIDOS_PENDENTES %} <span class="contador">{{ PEDIDOS_PENDENTES }}</span>{% endif %}</a>

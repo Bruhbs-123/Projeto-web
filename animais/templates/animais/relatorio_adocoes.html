@@ -8,7 +8,6 @@
     <label for="mes" style="margin:0">Mês:</label>
     <input type="month" id="mes" name="mes" value="{{ mes_texto }}" style="max-width:200px">
     <button type="submit">Filtrar</button>
-    {# Exportar: imprimir (ou salvar como PDF pela janela de impressão) e baixar em CSV #}
     <button type="button" class="leve" onclick="window.print()">Imprimir / salvar PDF</button>
     <a class="botao leve" href="?mes={{ mes_texto }}&amp;formato=csv">Baixar CSV (Excel)</a>
 </form>

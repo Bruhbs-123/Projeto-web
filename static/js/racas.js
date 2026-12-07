@@ -1,5 +1,3 @@
-// Cadastro de animal: busca a lista de raças e a foto na Dog API / Cat API
-// (sempre através do nosso servidor). Se der erro, o usuário digita à mão.
 document.addEventListener('DOMContentLoaded', function () {
     var campoEspecie = document.getElementById('id_especie');
     var campoRaca = document.getElementById('id_raca');
@@ -30,7 +28,7 @@ document.addEventListener('DOMContentLoaded', function () {
         mensagem.textContent = '';
 
         if (especie !== 'cachorro' && especie !== 'gato') {
-            return;  // "outro": não existe API, preenchimento manual
+            return;
         }
 
         mensagem.textContent = 'Carregando raças...';

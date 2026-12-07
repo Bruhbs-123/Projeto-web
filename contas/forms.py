@@ -4,7 +4,6 @@ from django.contrib.auth.models import Group, User
 
 from tutores.models import Abrigo, Tutor
 
-# Para cada perfil, qual cadastro fica ligado à conta.
 MODELO_DO_PERFIL = {'Abrigo': Abrigo, 'Tutor': Tutor}
 
 
@@ -40,8 +39,6 @@ class CadastroForm(UserCreationForm):
         if commit:
             perfil = self.cleaned_data['perfil']
             usuario.groups.add(Group.objects.get(name=perfil))
-            # Liga a conta ao cadastro de abrigo/tutor. Se o abrigo já tinha cadastrado
-            # este tutor (com o mesmo e-mail), aproveita o cadastro e os pets dele.
             modelo = MODELO_DO_PERFIL[perfil]
             cadastro = modelo.objects.filter(email__iexact=self.cleaned_data['email']).first()
             if cadastro is None:

@@ -3,7 +3,6 @@
 {% block titulo %}{% if object %}Tutor{% else %}Adotante{% endif %}{% endblock %}
 {% block conteudo %}
     {% url 'tutor-list' as lista %}
-    {# Vindo da tela de adoção, "Cancelar" volta para ela. #}
     {% firstof proximo lista as voltar %}
     {% if object %}
         {% include "formulario.html" with titulo="Cadastro de tutor" voltar=voltar %}

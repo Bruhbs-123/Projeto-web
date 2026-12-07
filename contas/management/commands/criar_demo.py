@@ -1,9 +1,3 @@
-"""Comando: python manage.py criar_demo
-
-Preenche o sistema com dados de exemplo para a apresentação: abrigos, tutores,
-animais com foto, uma adoção, vacinas (uma atrasada e uma agendada) e consultas.
-Pode rodar quantas vezes quiser: o que já existe não é duplicado.
-"""
 from datetime import date, datetime, time, timedelta
 
 from django.core.management.base import BaseCommand
@@ -14,7 +8,6 @@ from contas.demo import ABRIGO_DEMO, CONTAS_DEMO, TUTOR_DEMO, obter_usuario_demo
 from saude.models import Consulta, HistoricoVacina
 from tutores.models import Abrigo, Tutor
 
-# O primeiro abrigo e a primeira tutora são os das contas de demonstração.
 ABRIGOS = [
     ABRIGO_DEMO,
     {'nome': 'ONG Miados e Latidos', 'responsavel': 'Pedro Lima', 'email': 'ola@miadoselatidos.exemplo',
@@ -29,7 +22,6 @@ TUTORES = [
      'cep': '01001000', 'endereco': 'Praça da Sé, Sé, São Paulo, SP'},
 ]
 
-# Fotos vindas da própria Dog API / Cat API.
 ANIMAIS = [
     {'nome': 'Thor', 'especie': 'cachorro', 'raca': 'Alaskan Husky', 'idade': 3, 'porte': 'G', 'cep': '70040010',
      'descricao': 'Brincalhão, adora correr e se dá bem com crianças.', 'abrigo': 0,
@@ -77,13 +69,11 @@ class Command(BaseCommand):
             animal, _ = Animal.objects.get_or_create(nome=dados['nome'], especie=dados['especie'], defaults=dados)
             animais[animal.nome] = animal
 
-        # Uma adoção já registrada (o Bento foi adotado pela Ana).
         bento = animais['Bento']
         if not bento.adocoes.exists():
             Adocao.objects.create(animal=bento, tutor=tutores[0], data=hoje - timedelta(days=5),
                                   observacoes='Adoção de demonstração.')
 
-        # Vacinas: uma atrasada e uma agendada, para o calendário de pendentes.
         HistoricoVacina.objects.get_or_create(
             animal=bento, nome_vacina='V10',
             defaults={'data_aplicacao': hoje - timedelta(days=380), 'proxima_dose': hoje - timedelta(days=15)},

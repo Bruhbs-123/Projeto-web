@@ -14,8 +14,6 @@ class Paginacao(PageNumberPagination):
     page_size = 10
 
 
-# Parâmetros de busca aceitos na lista (os mesmos da tela de busca, em animais/filtros.py).
-# Ficam declarados aqui para aparecerem na documentação Swagger.
 FILTROS = [
     OpenApiParameter("especie", OpenApiTypes.STR, enum=["cachorro", "gato", "outro"],
                      description="Espécie do animal."),
@@ -53,10 +51,6 @@ FILTROS = [
     ),
 )
 class AnimalViewSet(viewsets.ModelViewSet):
-    """API pública: lista e detalha os animais disponíveis para adoção.
-
-    Filtros opcionais na URL: ?especie=gato&porte=P&idade_max=3&cep=70000000&abrigo=1
-    """
 
     serializer_class = AnimalSerializer
     pagination_class = Paginacao

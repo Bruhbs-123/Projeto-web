@@ -50,7 +50,6 @@ class PaginasTests(TestCase):
 class ModoDemonstracaoTests(TestCase):
     @override_settings(DEMO_MODE=True)
     def test_virar_visitante_numa_pagina_privada_vai_para_o_inicio(self):
-        # Antes: o abrigo estava em "Adotantes", virava visitante e caía na tela de login.
         self.client.post(reverse('entrar-demo', args=['abrigo']), {'next': '/'})
         privadas = ['/tutores/', '/saude/vacinas/', '/animais/novo/', '/animais/relatorio/adocoes/',
                     '/saude/vacinas/pendentes/', '/contas/login/?next=/tutores/', '/admin/']
@@ -74,7 +73,7 @@ class ModoDemonstracaoTests(TestCase):
         resposta = self.client.get(reverse('login') + '?next=/saude/vacinas/')
         self.assertContains(resposta, reverse('entrar-demo', args=['abrigo']))
         self.assertContains(resposta, reverse('entrar-demo', args=['tutor']))
-        self.assertContains(resposta, 'name="next" value="/saude/vacinas/"', count=3)  # login normal + 2 demo
+        self.assertContains(resposta, 'name="next" value="/saude/vacinas/"', count=3)
 
     @override_settings(DEMO_MODE=False)
     def test_sem_modo_demo_a_tela_de_login_nao_tem_botoes(self):
@@ -83,7 +82,6 @@ class ModoDemonstracaoTests(TestCase):
 
     @override_settings(DEMO_MODE=True)
     def test_codigo_de_seguranca_vencido_volta_com_aviso(self):
-        # Simula uma página antiga: o formulário manda um código CSRF que não vale mais.
         cliente = self.client_class(enforce_csrf_checks=True)
         cliente.get(reverse('home'))
         resposta = cliente.post(reverse('entrar-demo', args=['visitante']),
@@ -100,7 +98,6 @@ class ModoDemonstracaoTests(TestCase):
         usuario = User.objects.get(username='demo_abrigo')
         self.assertEqual(int(self.client.session['_auth_user_id']), usuario.pk)
         self.assertTrue(usuario.groups.filter(name='Abrigo').exists())
-        # Com a conta demo, o abrigo já consegue abrir o cadastro de animal.
         self.assertEqual(self.client.get(reverse('animal-create')).status_code, 200)
 
     @override_settings(DEMO_MODE=True)
@@ -160,7 +157,6 @@ class CadastroLigaContaTests(TestCase):
 
 
 class MenuTests(TestCase):
-    """Barra de navegação: poucos itens, item atual destacado e abas dentro das seções."""
 
     def menu(self, resposta):
         html = resposta.content.decode()
@@ -209,7 +205,7 @@ class MenuTests(TestCase):
         self.assertContains(resposta, '>Doses pendentes<')
 
     def test_abas_de_adocoes_so_para_o_abrigo(self):
-        resposta = self.client.get(reverse('adocao-list'))  # visitante: lista pública, sem abas
+        resposta = self.client.get(reverse('adocao-list'))
         self.assertNotContains(resposta, 'aria-label="Adoções"')
         self.entrar('Abrigo')
         resposta = self.client.get(reverse('tutor-list'))

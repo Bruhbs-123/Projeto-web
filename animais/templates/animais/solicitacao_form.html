@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Quero adotar {{ animal.nome }}{% endblock %}
 {% block conteudo %}
-{# Pedido de adoção (UC06). Os dados de contato vêm do cadastro do tutor; ele só escreve a mensagem. #}
 <div class="cartao" style="max-width: 640px; margin: 0 auto;">
     <h1>Quero adotar {{ animal.nome }}</h1>
     <p class="subtitulo">{{ animal.abrigo|default:"O abrigo" }} recebe seu pedido e entra em contato com você.

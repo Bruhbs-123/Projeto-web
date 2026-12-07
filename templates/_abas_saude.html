@@ -1,4 +1,3 @@
-{# Abas internas da seção "Saúde" (ABA vem de contas/context_processors.py). #}
 <nav class="abas" aria-label="Saúde">
     <a href="{% url 'saude:vacina_list' %}" {% if ABA == 'vacina_list' %}class="ativo" aria-current="page"{% endif %}>Vacinas</a>
     <a href="{% url 'saude:consulta_list' %}" {% if ABA == 'consulta_list' %}class="ativo" aria-current="page"{% endif %}>Consultas</a>

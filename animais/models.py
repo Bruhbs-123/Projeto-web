@@ -34,10 +34,8 @@ class Animal(models.Model):
     porte = models.CharField(max_length=1, choices=PORTE_CHOICES)
     descricao = models.TextField(blank=True, null=True)
     cep = models.CharField(max_length=9, help_text="CEP de onde o animal se encontra")
-    # Foto real, enviada pelo abrigo (arquivo salvo em media/animais/). É a que importa para quem adota.
     foto = models.ImageField("Foto do animal", upload_to="animais/", blank=True, null=True,
                              validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp"])])
-    # Foto ilustrativa da raça (Dog API / Cat API): só aparece se o abrigo não enviou a foto real.
     foto_url = models.URLField("Foto ilustrativa da raça (endereço)", blank=True, null=True)
     abrigo = models.ForeignKey(Abrigo, on_delete=models.SET_NULL, null=True, blank=True, related_name='animais')
     tutor = models.ForeignKey(Tutor, on_delete=models.SET_NULL, null=True, blank=True, related_name='animais')
@@ -51,19 +49,16 @@ class Animal(models.Model):
 
     @property
     def foto_principal(self):
-        """A foto mostrada no site: a real, se houver; senão, a ilustrativa da raça."""
         if self.foto:
             return self.foto.url
         return self.foto_url or ""
 
     @property
     def foto_ilustrativa(self):
-        """True quando a foto mostrada é só da raça (não é o próprio animal)."""
         return not self.foto and bool(self.foto_url)
 
 
 class Adocao(models.Model):
-    """Registro de uma adoção: qual animal foi para qual tutor e quando."""
 
     animal = models.ForeignKey(Animal, on_delete=models.CASCADE, related_name='adocoes')
     tutor = models.ForeignKey(Tutor, on_delete=models.CASCADE, related_name='adocoes')
@@ -82,11 +77,9 @@ class Adocao(models.Model):
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
-        # Registrar a adoção também atualiza o animal.
         self.animal.status = 'adotado'
         self.animal.tutor = self.tutor
         self.animal.save()
-        # Fecha os pedidos de adoção deste animal: o de quem adotou fica "aprovado"; algum outro, "recusado".
         self.animal.solicitacoes.filter(status__in=['pendente', 'aprovada'], tutor=self.tutor).update(status='aprovada')
         self.animal.solicitacoes.filter(status='pendente').update(status='recusada')
 
@@ -95,12 +88,6 @@ class Adocao(models.Model):
 
 
 class SolicitacaoAdocao(models.Model):
-    """Pedido de adoção feito por um tutor pelo site (caso de uso UC06 - Solicitar Adoção).
-
-    Fluxo: o tutor clica em "Quero adotar" -> o pedido fica "pendente" e o animal "Em processo"
-    -> o abrigo aprova (e registra a adoção) ou recusa (o animal volta a ficar disponível).
-    O tutor também pode cancelar enquanto o pedido está pendente.
-    """
 
     STATUS_CHOICES = [
         ('pendente', 'Aguardando o abrigo'),
@@ -120,8 +107,6 @@ class SolicitacaoAdocao(models.Model):
         verbose_name_plural = "pedidos de adoção"
         ordering = ['-criada_em']
         constraints = [
-            # Regra do UC06: um animal não pode ter dois pedidos em andamento ao mesmo tempo.
-            # Garantida pelo próprio banco de dados, mesmo que duas pessoas cliquem juntas.
             models.UniqueConstraint(fields=['animal'], condition=models.Q(status='pendente'),
                                     name='um_pedido_pendente_por_animal'),
         ]

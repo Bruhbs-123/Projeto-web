@@ -15,11 +15,6 @@ from .models import Consulta, HistoricoVacina
 
 
 class SoMeusAnimaisMixin:
-    """Cada um só vê e edita a saúde dos animais sob seus cuidados.
-
-    - Listas, edição e exclusão: registros de outros animais nem aparecem (404).
-    - Formulário: o menu "Animal" só oferece os animais sob seus cuidados.
-    """
 
     def get_queryset(self):
         return (super().get_queryset()
@@ -32,11 +27,8 @@ class SoMeusAnimaisMixin:
         return form
 
     def get_initial(self):
-        # Vindo da ficha do animal (?animal=3), o animal já aparece escolhido.
         return {**super().get_initial(), 'animal': self.request.GET.get('animal')}
 
-
-# ---------- Vacinas ----------
 
 class VacinaListView(LoginRequiredMixin, SoMeusAnimaisMixin, ListView):
     model = HistoricoVacina
@@ -67,8 +59,6 @@ class VacinaDeleteView(PermissionRequiredMixin, SoMeusAnimaisMixin, MensagensMix
     success_message = 'Vacina excluída com sucesso.'
 
 
-# ---------- Consultas ----------
-
 class ConsultaListView(LoginRequiredMixin, SoMeusAnimaisMixin, ListView):
     model = Consulta
     context_object_name = 'consultas'
@@ -98,8 +88,6 @@ class ConsultaDeleteView(PermissionRequiredMixin, SoMeusAnimaisMixin, MensagensM
     success_message = 'Consulta excluída com sucesso.'
 
 
-# ---------- Relatório ----------
-
 @login_required
 def vacinas_pendentes(request):
     hoje = date.today()
@@ -112,7 +100,7 @@ def vacinas_pendentes(request):
 
     pendentes = (
         HistoricoVacina.objects
-        .filter(animal__in=animais_sob_cuidado(request.user))  # só os meus animais
+        .filter(animal__in=animais_sob_cuidado(request.user))
         .filter(proxima_dose__isnull=False)
         .annotate(ja_aplicada=Exists(aplicada_depois))
         .filter(ja_aplicada=False)

@@ -12,7 +12,6 @@
 </head>
 <body>
     {% if DEMO_MODE %}
-    {# Barra do modo demonstração: troca de perfil com um clique (só aparece com DEMO_MODE ligado). #}
     <div class="barra-demo">
         <div class="container">
             <span>Modo demonstração · ver o sistema como:</span>
@@ -37,27 +36,21 @@
                 <img src="{% static 'img/logo.png' %}" alt="Logotipo adote.anim">
                 adote.anim
             </a>
-            {# Celular: o menu fica escondido atrás do botão ☰ (static/js/menu.js abre e fecha). #}
             <button type="button" class="menu-botao leve" aria-expanded="false" aria-controls="menu-principal" aria-label="Abrir menu">☰</button>
-            {# Menu principal: poucos itens, o da página atual destacado (SECAO vem de contas/context_processors.py). #}
             <nav class="menu" id="menu-principal" aria-label="Menu principal">
                 <a href="{% url 'home' %}" {% if SECAO == 'inicio' %}class="ativo" aria-current="page"{% endif %}>Início</a>
                 <a href="{% url 'abrigo-list' %}" {% if SECAO == 'abrigos' %}class="ativo" aria-current="page"{% endif %}>Abrigos</a>
                 {% if user.abrigo or user.is_superuser %}
-                    {# Abrigo: pedidos, adoções, adotantes e relatório ficam juntos, em abas, dentro de "Adoções". #}
                     <a href="{% url 'solicitacao-list' %}" {% if SECAO == 'adocoes' %}class="ativo" aria-current="page"{% endif %}>Adoções{% if PEDIDOS_PENDENTES %} <span class="contador" title="Pedidos esperando resposta">{{ PEDIDOS_PENDENTES }}</span>{% endif %}</a>
                 {% elif user.tutor %}
                     <a href="{% url 'solicitacao-list' %}" {% if SECAO == 'pedidos' %}class="ativo" aria-current="page"{% endif %}>Meus pedidos</a>
                 {% endif %}
                 {% if user.is_authenticated %}
-                    {# Vacinas, consultas e doses pendentes ficam em abas dentro de "Saúde". #}
                     <a href="{% url 'saude:vacina_list' %}" {% if SECAO == 'saude' %}class="ativo" aria-current="page"{% endif %}>Saúde</a>
                 {% endif %}
-                {# A API é para outros sistemas (sites parceiros), não para quem usa o site: fica fora do menu. Documentação em /api/v1/docs/. #}
 
                 <div class="menu-direita">
                 {% if user.is_authenticated %}
-                    {# Menu da conta: o nome da pessoa abre as opções dela (padrão de "menu do usuário"). #}
                     <details class="menu-conta">
                         <summary {% if SECAO == 'conta' %}class="ativo"{% endif %}>
                             {% if user.abrigo %}{{ user.abrigo.nome }}{% else %}{{ user.first_name|default:user.username }}{% endif %}

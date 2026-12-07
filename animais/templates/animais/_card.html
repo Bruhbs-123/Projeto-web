@@ -1,7 +1,5 @@
 {% load static %}
-{# Card de um animal. Usado na página inicial e na busca. Espera a variável "animal". #}
 <article class="card-animal">
-    {# foto_principal: a foto real enviada pelo abrigo ou, se não houver, a ilustrativa da raça (ver models.py). #}
     {% if animal.foto_principal %}
         <div class="foto-wrap">
             <img src="{{ animal.foto_principal }}" alt="{% if animal.foto_ilustrativa %}Foto ilustrativa da raça{% else %}Foto de {{ animal.nome }}{% endif %}" loading="lazy" onerror="this.onerror=null;this.src='{% static 'img/sem-foto.svg' %}'">

@@ -117,7 +117,6 @@ class EndpointsTests(TestCase):
 
 class RelatorioAdocoesTests(TestCase):
     def setUp(self):
-        # o relatório mostra nomes de tutores: só abrigo e administrador podem ver
         self.client.force_login(usuario_com_perfil('Abrigo'))
 
     def test_visitante_vai_para_o_login(self):
@@ -142,16 +141,16 @@ class RelatorioAdocoesTests(TestCase):
         tutor = Tutor.objects.create(nome='Carla Souza', email='carla@exemplo.com', telefone='1')
         Adocao.objects.create(animal=criar_animal(nome='Pipoca'), tutor=tutor, observacoes='Mora em apartamento')
 
-        resposta = self.client.get(reverse('adocao-list'))  # logado como abrigo
+        resposta = self.client.get(reverse('adocao-list'))
         self.assertContains(resposta, 'Carla Souza')
         self.assertContains(resposta, 'Mora em apartamento')
 
-        for usuario in [None, usuario_com_perfil('Tutor')]:  # visitante e tutor
+        for usuario in [None, usuario_com_perfil('Tutor')]:
             self.client.logout()
             if usuario:
                 self.client.force_login(usuario)
             resposta = self.client.get(reverse('adocao-list'))
-            self.assertContains(resposta, 'Pipoca')  # quem foi adotado continua público
+            self.assertContains(resposta, 'Pipoca')
             self.assertNotContains(resposta, 'Carla Souza')
             self.assertNotContains(resposta, 'Mora em apartamento')
             self.assertNotContains(resposta, 'Tutor (adotante)')
@@ -270,7 +269,6 @@ class DocumentacaoApiTests(TestCase):
 
     def test_paginas_de_documentacao_abrem(self):
         self.assertEqual(self.client.get(reverse('api-docs')).status_code, 200)
-        # A documentação existe, mas não aparece no menu (é para outros sistemas, não para quem usa o site).
         self.assertNotContains(self.client.get(reverse('home')), '>API</a>')
         self.assertEqual(self.client.get(reverse('api-redoc')).status_code, 200)
 
@@ -279,7 +277,6 @@ class DocumentacaoApiTests(TestCase):
 
 
 def usuario_com_perfil(perfil, nome=None):
-    """Cria um usuário já dentro do grupo (perfil) e ligado a um cadastro de Abrigo ou Tutor."""
     from django.contrib.auth.models import Group, User
     from tutores.models import Abrigo
     nome = nome or perfil
@@ -371,7 +368,6 @@ class PermissoesAnimaisTests(TestCase):
             'cep': '70000000', 'status': 'disponivel',
         })
         self.assertRedirects(resposta, reverse('animal-list'))
-        # O animal fica automaticamente no abrigo de quem cadastrou.
         self.assertEqual(Animal.objects.get(nome='Bolt').abrigo, usuario.abrigo)
 
     def test_abrigo_nao_edita_animal_de_outro_abrigo(self):
@@ -401,7 +397,6 @@ class PermissoesAnimaisTests(TestCase):
 
 
 class MensagensTests(TestCase):
-    """Mensagens de sucesso e de erro, como nos slides (messages.success / messages.error)."""
 
     def setUp(self):
         self.client.force_login(usuario_com_perfil('Abrigo'))
@@ -421,7 +416,6 @@ class MensagensTests(TestCase):
 
 
 def imagem_png(nome='rex.png'):
-    """Gera uma imagem PNG pequena de verdade (o ImageField confere se é imagem)."""
     from io import BytesIO
     from PIL import Image
     from django.core.files.uploadedfile import SimpleUploadedFile
@@ -431,13 +425,11 @@ def imagem_png(nome='rex.png'):
 
 
 class FotoDoAnimalTests(TestCase):
-    """O abrigo envia a foto real; a foto da raça (API) só aparece se não houver a real, com aviso."""
 
     def setUp(self):
         import shutil
         import tempfile
         from django.test import override_settings
-        # As fotos dos testes vão para uma pasta temporária, apagada no final.
         self.pasta = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.pasta, ignore_errors=True)
         configuracao = override_settings(MEDIA_ROOT=self.pasta)
@@ -472,7 +464,7 @@ class FotoDoAnimalTests(TestCase):
         self.assertTrue(resposta.context['form'].errors['foto'])
 
     def test_foto_grande_demais_e_recusada(self):
-        with patch('animais.forms.TAMANHO_MAXIMO_FOTO', 10):  # limite minúsculo só para o teste
+        with patch('animais.forms.TAMANHO_MAXIMO_FOTO', 10):
             resposta = self.client.post(reverse('animal-create'), {**self.dados, 'foto': imagem_png()})
         self.assertContains(resposta, 'passa de 5 MB')
         self.assertFalse(Animal.objects.filter(nome='Bolt').exists())
@@ -500,15 +492,14 @@ class FichaEscondeTutorTests(TestCase):
         tutor = Tutor.objects.create(nome='Carla Souza', email='carla@exemplo.com', telefone='1')
         animal = criar_animal(status='adotado', tutor=tutor)
         url = reverse('animal-detail', args=[animal.pk])
-        self.assertNotContains(self.client.get(url), 'Carla Souza')  # visitante
+        self.assertNotContains(self.client.get(url), 'Carla Souza')
         self.client.force_login(usuario_com_perfil('Tutor'))
-        self.assertNotContains(self.client.get(url), 'Carla Souza')  # outro tutor
+        self.assertNotContains(self.client.get(url), 'Carla Souza')
         self.client.force_login(usuario_com_perfil('Abrigo'))
         self.assertContains(self.client.get(url), 'Carla Souza')
 
 
 class PedidoDeAdocaoTests(TestCase):
-    """Caso de uso UC06 - Solicitar Adoção: o tutor pede pelo site, o abrigo aprova ou recusa."""
 
     def setUp(self):
         from tutores.models import Abrigo
@@ -532,7 +523,7 @@ class PedidoDeAdocaoTests(TestCase):
         from django.core import mail
         self.client.force_login(self.conta_ana)
         tela = self.client.get(self.url)
-        self.assertContains(tela, 'Ana@exemplo.com')  # mostra os dados de contato do cadastro
+        self.assertContains(tela, 'Ana@exemplo.com')
         resposta = self.pedir()
         self.assertRedirects(resposta, reverse('solicitacao-list'))
         pedido = SolicitacaoAdocao.objects.get()
@@ -544,7 +535,7 @@ class PedidoDeAdocaoTests(TestCase):
 
     def test_segundo_tutor_nao_consegue_pedir_e_ve_parecidos(self):
         self.pedir()
-        criar_animal(nome='Bidu', abrigo=self.abrigo)  # outro cachorro disponível
+        criar_animal(nome='Bidu', abrigo=self.abrigo)
         bia = usuario_com_perfil('Tutor', 'Bia')
         resposta = self.pedir(bia)
         self.assertRedirects(resposta, reverse('animal-detail', args=[self.animal.pk]))
@@ -552,7 +543,7 @@ class PedidoDeAdocaoTests(TestCase):
         ficha = self.client.get(reverse('animal-detail', args=[self.animal.pk]))
         self.assertContains(ficha, 'já tem um pedido de adoção em andamento')
         self.assertNotContains(ficha, 'Quero adotar')
-        self.assertContains(ficha, 'Bidu')  # fluxo 3a: sugere animais parecidos
+        self.assertContains(ficha, 'Bidu')
 
     def test_banco_nao_aceita_dois_pedidos_pendentes_para_o_mesmo_animal(self):
         from django.db import IntegrityError, transaction
@@ -560,7 +551,6 @@ class PedidoDeAdocaoTests(TestCase):
         outro = Tutor.objects.create(nome='Bia', email='bia@exemplo.com', telefone='2')
         with self.assertRaises(IntegrityError), transaction.atomic():
             SolicitacaoAdocao.objects.create(animal=self.animal, tutor=outro)
-        # Pedidos já encerrados não contam: pode haver um novo pendente.
         SolicitacaoAdocao.objects.update(status='recusada')
         SolicitacaoAdocao.objects.create(animal=self.animal, tutor=outro)
 
@@ -618,4 +608,4 @@ class PedidoDeAdocaoTests(TestCase):
         self.assertEqual((pedido.status, self.animal.status), ('cancelada', 'disponivel'))
         ficha = self.client.get(reverse('animal-detail', args=[self.animal.pk]))
         self.assertContains(ficha, 'Cancelado pelo adotante')
-        self.assertContains(ficha, 'Quero adotar')  # pode pedir de novo
+        self.assertContains(ficha, 'Quero adotar')

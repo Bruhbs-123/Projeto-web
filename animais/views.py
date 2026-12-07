@@ -24,10 +24,6 @@ from .models import Adocao, Animal, SolicitacaoAdocao
 
 
 class AnimalListView(ListView):
-    """Tela de busca: qualquer pessoa pode ver e filtrar.
-
-    É também a página inicial ("/"), com o template home.html (ver adote_app/urls.py).
-    """
 
     model = Animal
     paginate_by = 12
@@ -48,14 +44,12 @@ class AnimalListView(ListView):
         contexto["status_opcoes"] = Animal.STATUS_CHOICES
         abrigo_id = self.request.GET.get("abrigo", "")
         contexto["abrigo_filtrado"] = Abrigo.objects.filter(pk=abrigo_id).first() if abrigo_id.isdigit() else None
-        # Números do topo da página inicial.
         contexto["total_disponiveis"] = Animal.objects.filter(status="disponivel").count()
         contexto["total_adotados"] = Animal.objects.filter(status="adotado").count()
         return contexto
 
 
 class AnimalDetailView(DetailView):
-    """Ficha do animal. A saúde só aparece para quem cuida dele."""
 
     model = Animal
 
@@ -66,21 +60,17 @@ class AnimalDetailView(DetailView):
         contexto["cuida_do_animal"] = cuida_do_animal(usuario, animal)
         contexto["e_dono"] = animais_do_abrigo(usuario).filter(pk=animal.pk).exists()
 
-        # Pedido de adoção (UC06): o botão "Quero adotar" aparece para visitantes e tutores,
-        # nunca para abrigos (eles registram a adoção, não pedem).
         tutor = tutor_do_usuario(usuario)
         contexto["meu_pedido"] = (animal.solicitacoes.filter(tutor=tutor).first() if tutor else None)
         contexto["pode_pedir"] = (animal.status == "disponivel" and abrigo_do_usuario(usuario) is None
                                   and not usuario.is_superuser)
         if animal.status == "em_processo":
-            # Fluxo alternativo 3a: animal já em processo -> sugere animais parecidos.
             contexto["parecidos"] = (Animal.objects.filter(status="disponivel", especie=animal.especie)
                                      .exclude(pk=animal.pk).order_by("-id")[:3])
         return contexto
 
 
 class AbrigoDonoMixin:
-    """O abrigo só edita/exclui os próprios animais e não escolhe o abrigo no formulário."""
 
     def get_queryset(self):
         return animais_do_abrigo(self.request.user)
@@ -88,7 +78,7 @@ class AbrigoDonoMixin:
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         if not self.request.user.is_superuser:
-            form.fields.pop("abrigo", None)  # o abrigo é sempre o da conta
+            form.fields.pop("abrigo", None)
         return form
 
 
@@ -136,13 +126,10 @@ class AdocaoCreateView(PermissionRequiredMixin, MensagensMixin, CreateView):
     success_message = 'Adoção registrada com sucesso! O animal agora aparece como "Adotado".'
 
     def get_initial(self):
-        # Vindo da ficha do animal (?animal=3), o animal já aparece escolhido.
-        # Vindo do cadastro de um adotante novo (?tutor=7), o adotante já aparece escolhido.
         return {"animal": self.request.GET.get("animal"), "tutor": self.request.GET.get("tutor")}
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
-        # O abrigo só registra a adoção dos próprios animais.
         form.fields["animal"].queryset = form.fields["animal"].queryset.filter(
             pk__in=animais_do_abrigo(self.request.user))
         return form
@@ -166,8 +153,6 @@ def foto(request, especie, raca_id):
     return JsonResponse({"foto_url": url})
 
 
-# O relatório mostra o nome dos tutores (dado pessoal): só abrigo e administrador.
-# Visitante vai para o login; quem está logado sem permissão (tutor) recebe 403.
 @login_required
 @permission_required("animais.view_adocao", raise_exception=True)
 def relatorio_adocoes(request):
@@ -200,12 +185,11 @@ def relatorio_adocoes(request):
 
 
 def relatorio_adocoes_csv(adocoes, mes_texto):
-    """Exporta o relatório em CSV, para abrir no Excel ou no Google Planilhas."""
     resposta = HttpResponse(content_type="text/csv; charset=utf-8")
     resposta["Content-Disposition"] = f'attachment; filename="adocoes-{mes_texto}.csv"'
-    resposta.write("\ufeff")  # marca de UTF-8: faz o Excel mostrar os acentos certos
+    resposta.write("\ufeff")
 
-    planilha = csv.writer(resposta, delimiter=";")  # ";" é o separador do Excel em português
+    planilha = csv.writer(resposta, delimiter=";")
     planilha.writerow(["Animal", "Espécie", "Raça", "Tutor", "Data da adoção"])
     for adocao in adocoes:
         planilha.writerow([
@@ -218,10 +202,7 @@ def relatorio_adocoes_csv(adocoes, mes_texto):
     return resposta
 
 
-# ---------- Pedidos de adoção (caso de uso UC06 - Solicitar Adoção) ----------
-
 def avisar_abrigo(pedido):
-    """Passo 5 do UC06: o abrigo é avisado por e-mail (em desenvolvimento, o e-mail aparece no terminal)."""
     abrigo = pedido.animal.abrigo
     if abrigo is None or not abrigo.email:
         return
@@ -232,13 +213,13 @@ def avisar_abrigo(pedido):
                  f"Contato: {tutor.email} / {tutor.telefone}\n"
                  f"Mensagem: {pedido.mensagem or '-'}\n\n"
                  "Responda pelo site, em \"Pedidos de adoção\"."),
-        from_email=None,  # usa o DEFAULT_FROM_EMAIL do settings
+        from_email=None,
         recipient_list=[abrigo.email],
-        fail_silently=True,  # se o e-mail falhar, o pedido continua registrado
+        fail_silently=True,
     )
 
 
-@login_required  # visitante vai para o login (que tem os botões de demonstração) e volta para cá
+@login_required
 def solicitar_adocao(request, pk):
     animal = get_object_or_404(Animal, pk=pk)
     voltar = redirect("animal-detail", pk=animal.pk)
@@ -256,8 +237,6 @@ def solicitar_adocao(request, pk):
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
-                # Passos 3 e 4: confere se ainda está disponível e já marca "Em processo", num comando só.
-                # Se outra pessoa pediu no mesmo instante, nenhuma linha é alterada e o pedido não é criado.
                 if not Animal.objects.filter(pk=animal.pk, status="disponivel").update(status="em_processo"):
                     raise IntegrityError("animal não está mais disponível")
                 pedido = form.save(commit=False)
@@ -265,7 +244,6 @@ def solicitar_adocao(request, pk):
                 pedido.tutor = tutor
                 pedido.save()
         except IntegrityError:
-            # Fluxo de exceção E1: nada é gravado e o animal continua como estava.
             messages.error(request, f"Outra pessoa acabou de pedir para adotar {animal.nome}. Veja animais parecidos.")
             return voltar
         avisar_abrigo(pedido)
@@ -277,7 +255,6 @@ def solicitar_adocao(request, pk):
 
 
 class SolicitacaoListView(LoginRequiredMixin, ListView):
-    """Abrigo: pedidos recebidos para os seus animais. Tutor: os pedidos que ele fez."""
 
     template_name = "animais/solicitacao_list.html"
     context_object_name = "pedidos"
@@ -300,7 +277,6 @@ class SolicitacaoListView(LoginRequiredMixin, ListView):
 @login_required
 @require_POST
 def responder_solicitacao(request, pk, acao):
-    """Aprovar ou recusar (abrigo dono do animal) e cancelar (o tutor que pediu). Só pedidos pendentes."""
     usuario = request.user
     if acao in ("aprovar", "recusar"):
         pedido = get_object_or_404(SolicitacaoAdocao, pk=pk, status="pendente",
@@ -315,14 +291,13 @@ def responder_solicitacao(request, pk, acao):
     if acao == "aprovar":
         pedido.status = "aprovada"
         pedido.save()
-        # O animal continua "Em processo" até a adoção ser registrada (com data e observações).
         messages.success(request, f"Pedido aprovado! Agora registre a adoção de {animal.nome}.")
         return redirect(f"{reverse('adocao-create')}?animal={animal.pk}&tutor={pedido.tutor.pk}")
 
     pedido.status = "recusada" if acao == "recusar" else "cancelada"
     pedido.save()
     if animal.status == "em_processo":
-        animal.status = "disponivel"  # volta para a busca
+        animal.status = "disponivel"
         animal.save()
     texto = "recusado" if acao == "recusar" else "cancelado"
     messages.success(request, f"Pedido {texto}. {animal.nome} voltou a ficar disponível para adoção.")

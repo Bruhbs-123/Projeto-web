@@ -2,7 +2,6 @@
 {% block titulo %}Registrar adoção{% endblock %}
 {% block conteudo %}
     {% url 'adocao-list' as voltar %}
-    {# O adotante ainda não tem cadastro? O abrigo cadastra e volta para cá com ele já escolhido. #}
     <p class="subtitulo">O adotante ainda não tem cadastro?
         <a href="{% url 'tutor-create' %}?next={{ request.get_full_path|urlencode }}">Cadastrar adotante</a>
     </p>
